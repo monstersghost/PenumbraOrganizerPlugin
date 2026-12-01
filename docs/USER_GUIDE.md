@@ -320,8 +320,9 @@ NPC) that show where such a mod would go, with the type folders, the creator and
 their own colours. They change as soon as you change Group by or anything in Advanced.
 
 If you have customised a category, a yellow line says how many ("2 categories customised") with **Show
-in Advanced**, and the examples show your layout, so the screen never describes a layout the Sort will
-not use.
+in Advanced** and **Reset all to Recommended**, and the examples show your layout, so the screen never describes
+a layout the Sort will not use. Reset all to Recommended is the same button Advanced has, here so the way
+back to Recommended does not need the screen that exists only to customise.
 
 Rules are edited in Advanced only, but they still apply when you sort from Recommended. While any rule
 is active (switched on and free of mistakes), Recommended says so ("2 rules active, edit them in
@@ -999,9 +1000,11 @@ rather than to the latest one, so it always describes the version you actually h
 "Open the guide as a PDF" opens the same guide as a PDF, pinned the same way. It is generated from
 this document, so the two cannot describe different versions.
 
-"Show the walkthrough" reopens the guided first run, the eight-step tour shown the first time you
+"Show the walkthrough" reopens the guided first run, the eleven-step tour shown the first time you
 open the plugin. While it runs, the plugin window behind it switches to the tab each step describes and
-outlines the button to press (Refresh mod list, Sort, Apply). It can be reopened as often as you like.
+outlines the controls to use (Refresh mod list, the Recommended and Advanced switch, Body priority, Rules, Sort,
+Apply). Four of the steps cover the Sort tab (Recommended, Advanced, Bodies and races, Rules): the tour switches
+the Sort tab to the screen and category each one describes, and opens the collapsed sections it points at. It can be reopened as often as you like.
 
 If you upgraded to 0.6.0 from an earlier version, that walkthrough runs once for you too. That is
 deliberate rather than a mistake: 0.6.0 replaced the whole Sort control, changed how NPC names are
@@ -1035,6 +1038,19 @@ get a body folder.
 In the Body types panel under Gear and Body (Sort tab, Advanced) is a collapsed **Body priority** section. When a mod
 supports more than one body, it is filed under the highest-ranked one. Use the up and down arrows to
 reorder, or **Reset to default**. A **First-choice body** dropdown moves one body straight to rank 1.
+
+**Gear for several bodies** (under Gear) decides what happens to a gear mod whose own files name two or more
+bodies, for example one that ships both a Rue+ and a Bibo+ version:
+
+- **Pick one by priority** (the default, how earlier versions worked). The highest-ranked body wins, so the mod
+  goes under that body's folder.
+- **Multi-body folder.** The mod goes to a shared `Multi-body` folder beside the body folders, so it is not
+  hidden inside one body's folder.
+- **Plain slot folders.** The mod gets no body folder at all and goes to the ordinary slot folders (Top, Legs,
+  Feet), as if body type were not split.
+
+Only the files inside the mod count here. A title that merely mentions a second body never makes a mod
+multi-body.
 
 ![Advanced with Body selected: the Part and body type, Tails, ears and horns by race and Racial scaling by race splits numbered 1 to 3, the example path, the Race panel, and the Body types card with First-choice body, Check my collection and the full priority order](images/sort-advanced-body.png)
 
@@ -1331,6 +1347,10 @@ last Sort staged, rule results included. Editing a rule's text, reordering, swit
 adding or deleting one (even a switched-off or broken one) greys it out until you press Sort again, so
 the workbook never describes rules that are not the ones you have now. For a rule that uses `race` or
 `{race}`, changing the race settings does the same.
+
+A root-only Sort (What to sort: loose mods only) keeps the export available: it lists the new folders of the
+loose mods and leaves every other mod where it is. Sorting a chosen set of mods (the new-mod sorts) switches it
+off until you press Sort again, and the Sort tab says why and how to turn it back on (scan, then sort again).
 
 **Sort inside folders, and Heliosphere and Proteus in Sort inside mode.** A mod kept under such a folder
 stays under it when a rule files it: the rule's folder is placed beneath that folder. If the rule's
