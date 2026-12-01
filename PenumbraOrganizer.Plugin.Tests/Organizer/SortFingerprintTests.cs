@@ -36,12 +36,24 @@ public class SortFingerprintTests
     }
 
     [Fact]
-    public void APartialSort_LeavesNoFingerprint()
+    public void ARootOnlySort_KeepsTheFingerprint()
+    {
+        var state = StateWithOneMod();
+        SortRunner.Run(state, Selection(), name => name, scope: null);
+        state.InvalidateSortFingerprint();
+
+        SortRunner.Run(state, Selection(), name => name, new SortScope(RootOnly: true));
+
+        Assert.Equal(Selection().Fingerprint(), state.SortFingerprint);
+    }
+
+    [Fact]
+    public void ASortOfChosenMods_LeavesNoFingerprint()
     {
         var state = StateWithOneMod();
         SortRunner.Run(state, Selection(), name => name, scope: null);
 
-        SortRunner.Run(state, Selection(), name => name, new SortScope(RootOnly: true));
+        SortRunner.Run(state, Selection(), name => name, new SortScope(true, new HashSet<string> { "x" }));
 
         Assert.Null(state.SortFingerprint);
     }

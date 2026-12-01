@@ -76,9 +76,10 @@ public static class SortRunner
             canonicalizeCreator, selection.HairPriority, selection.SplitGearBody, selection.SplitBodyMods,
             selection.BodyPriority, selection.Layout, scope);
 
-        // A sort of part of the library (a root-only pass or a chosen set) leaves the rest at its old paths, so
-        // the staged paths are not one Sort's result and "As suggested by Sort" must stay unavailable.
-        if (scope is null || scope.Identifiers is null && !scope.RootOnly)
+        // A root-only pass resets every row outside its scope to its current path, so the staged paths are still one
+        // coherent Sort result and "As suggested by Sort" stays available. A chosen set of mods (new-mod sorts) is
+        // not something the Sort tab's settings describe, so it clears the fingerprint.
+        if (scope?.Identifiers is null)
             state.MarkSortedWith(selection.Fingerprint());
         else
             state.InvalidateSortFingerprint();
