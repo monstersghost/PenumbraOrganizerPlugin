@@ -18,29 +18,44 @@ Date: 2026-12-01. Status: awaiting review. Scope: the setting only; a reorderabl
 
 ### AfterContent order
 
-1. Placeholders, Gear, Mount, Minion, structural NPC, Child, Animation/VFX, Furniture, Sound (unchanged).
-2. Customization: Face > Hair > Body (unchanged).
-3. NPC name match, applied to: Skin-only customization, `Customization: Unknown`, keyless mods, Icon-only mods.
-4. Unknown.
+Run the structural classifier exactly as today, without the name rule first. Then:
+
+1. If the structural result is anything other than `Skin` or `ClassificationResult.Unknown`, return it unchanged. This covers placeholders, Gear, Mount, Minion, structural NPC, Child, Animation/VFX, Furniture, Sound, Face, Hair and Body, and all precedence among them stays as it is.
+2. If the result is `Skin` or `Unknown`, try the title once. On a hit return NPC with the matched sub-category (NPCs / Enemies / Bosses) and source `NameHeuristic`. On a miss return the original result (`Skin` stays `Skin`, `Unknown` stays `Unknown`).
+
+This defines the mixed cases without a new `ModCategory`: Skin + Icon, Icon-only, `Customization: Unknown`, keyless mods, and Skin + Face (Face wins, name not consulted).
 
 Decision (user, 2026-12-01): a name match beats Skin-only evidence, because skin textures are a side effect of nearly every customization mod and NPC skin mods must keep filing as NPC.
 
 ### Structural NPC rows
 
-A structural NPC key keeps its category. The name match is still consulted to refine the sub-category (NPCs / Enemies / Bosses), never to change the category.
+Two rules produce a structural NPC: an NPC-suffix key and a `(Child)` customization key. Both give category NPC, sub-category null, source `Structural` today.
+
+| Mode | Structural NPC (either route), title hit | Title miss |
+|---|---|---|
+| `First` | NPC, sub-category from the name, source `NameHeuristic` (the name rule runs first, as today) | NPC, null, `Structural` |
+| `AfterContent` | NPC, sub-category from the name, source stays `Structural` | NPC, null, `Structural` |
+| `Off` | NPC, null, `Structural` | NPC, null, `Structural` |
+
+A Gear key plus an NPC-suffix key stays Gear under `AfterContent` (Gear wins before the structural NPC rule). Tests assert category, sub-category and source, never category alone.
 
 ## Plumbing
 
-- The mode reaches `Classify` through the path the NPC matcher already uses. Default `AfterContent`; a missing value in an old config reads as the default.
-- Classification happens at scan time and rows keep no key evidence, so changing the setting needs a rescan. Reuse the Weapon split's rescan note (`CategoryLayoutEditor.WeaponRescanNote`, `WeaponsClassifiedByScan` precedent).
-- UI: shown on the Sort tab Advanced screen with the other classification settings; the Recommended screen shows the default without a control. Help topic and USER_GUIDE section added.
+- The mode reaches `Classify` through the path the NPC matcher already uses, and `ScanProcessor` passes it through (a processor that ignored it would always behave as `First` or the default).
+- Persistence: `Configuration.NpcNameMatch` has the initializer `AfterContent`, and `CreateFresh()` sets it too. An existing saved config without the property deserializes to the initializer; both paths must yield `AfterContent`, and explicit `First` and `Off` survive save and reload.
+- Rescan hint: classification happens at scan time and rows keep no key evidence. The Weapon split's hint compares booleans, which cannot show a `First` to `AfterContent` change. Capture the full mode at scan start, publish it with the rows on successful completion (alongside the weapon flag in `ReplaceScanAtomically`), and compare it with the selected mode. Switching back before rescanning clears the hint; a cancelled scan leaves the previous rows and their mode together.
+- UI: on the Sort tab Advanced screen with the other classification settings. On Recommended, when an Advanced override is active, label `AfterContent` as the recommended value. Help topic and USER_GUIDE section added.
 - The sort fingerprint does not include classification; a rescan already clears it. No change.
+- Release notes carry one upgrade sentence: "After updating, your next scan may classify previously name-matched mods as Gear, Face, Hair, or Body. To keep the previous behavior, choose First in Sort > Advanced before scanning."
 
 ## Tests
 
 - Update the four name-first tests in `ModTypeClassifierTests` (`Classify_NameMatchOverridesCustomizationFace`, `...Gear`, `...SmallclothesPlaceholder`, `...StructuralNpcSuffix`) to pin `First`.
-- Add AfterContent cases: Rose Garden with a Gear key files as Gear; Face, Hair and Body keys beat the name; a Skin-only mod with a matching title files as NPC; a keyless mod with a matching title files as NPC; a structural NPC keeps its category and takes its sub-category from the name; `Off` ignores names in every case.
-- Existing tests that already pass stay as they are: `Classify_EmptyChangedItemsStillChecksName`, `Classify_NoNameMatch_StructuralClassificationUnaffected`, `ScanProcessorTests.NpcNameHeuristic_IsApplied`, `NonGearMod_ReportsNotApplicable`.
+- Classifier cases under `AfterContent` (matching title unless noted): Gear key files as Gear (Rose Garden); Face, Hair, Body keys beat the name; Smallclothes placeholder stays Body; Skin + Face files as Face; Skin-only hit files as NPC with `NameHeuristic`; Skin-only miss stays Skin (`Classify_CustomizationSkinOnly_IsSkin`); Icon-only hit files as NPC; `Customization: Unknown` hit files as NPC; keyless hit files as NPC; NPC-suffix and `(Child)` routes each refine the sub-category with source `Structural`; Gear + NPC-suffix stays Gear.
+- `Off`: names never classify in any of the above.
+- Scan level (public `ScanProcessor`): a matching title with a Gear key gives NPC under `First` and Gear under `AfterContent`; a matching keyless title gives Unknown under `Off`. Keep `Classify_EmptyChangedItemsStillChecksName` and `ScanProcessorTests.NpcNameHeuristic_IsApplied`.
+- Config: fresh install and old-config load both give `AfterContent`; `First` and `Off` round-trip.
+- Hint: switching the mode shows it, switching back clears it, a cancelled scan keeps rows and mode together.
 - Library search is unaffected: it uses `ClassifyKeyFacet` and its own `MatchedByNpcNameHeuristic` flag.
 
 ## Out of scope
