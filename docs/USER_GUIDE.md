@@ -430,7 +430,7 @@ A mod is filed as an NPC when its files say so (NPC keys, child models), or when
 
 - **After the mod's files (recommended).** Face, Hair, Body, Gear and similar files decide first. The title only decides mods whose files show nothing or only skin textures, and it names the kind (NPCs, Enemies, Bosses) of mods that are already NPCs by their files.
 - **Before the mod's files.** The title always wins (how earlier versions worked).
-- **Never by name.** Titles are ignored.
+- **Never by name.** Titles are ignored, so NPC mods (found by their files) get no NPCs/Enemies/Bosses folder.
 
 The setting is used when you scan, so scan again after changing it. A gear mod with a title like a boss name, for example, is now filed as Gear instead of NPCs.
 

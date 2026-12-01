@@ -286,8 +286,8 @@ public sealed partial class SortPanel
         (PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode.Off, "Never by name"),
     ];
 
-    // Drawn on both Sort screens: the rows are stale on either one after a mode change, so the hint must not depend on
-    // which screen is showing.
+    // Drawn on both Sort screens (Recommended always, Advanced while the NPC category is selected, where the setting
+    // lives): the rows are stale on either screen after a mode change, so the hint does not depend on which is showing.
     private static void DrawNpcNameRescanHint(OrganizerState state, Configuration config)
     {
         if (CategoryLayoutEditor.NpcNameRescanNote(

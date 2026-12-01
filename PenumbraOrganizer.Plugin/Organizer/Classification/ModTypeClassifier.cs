@@ -318,7 +318,6 @@ public static class ModTypeClassifier
     // structural NPC, Child, Animation/VFX, Furniture, Sound, then customization. Pure on the parsed keys.
     private static ClassificationResult ClassifyStructural(IReadOnlyList<ChangedItemKey> keys)
     {
-
         // Rule 0: known body-slot placeholders win unconditionally, ahead of every other rule —
         // including real Gear, Mount, Minion, NPC, and Customization. User-confirmed absolute
         // override (spec: "should always go to body no matter what... even over real gear"), not
