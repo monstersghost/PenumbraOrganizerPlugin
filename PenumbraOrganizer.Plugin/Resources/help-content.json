@@ -233,7 +233,7 @@
     {
       "id": "sort.npc-name-match",
       "title": "NPC name match",
-      "short": "By default the mod's files decide and the title only helps skin-only or unclear mods. Before: the title wins. Never: titles are ignored. Applies at the next scan."
+      "short": "Files decide first; the title only helps skin-only or unclear mods and picks NPCs/Enemies/Bosses for mods already NPC by files. Before: title wins. Never: titles ignored. Next scan."
     },
     {
       "id": "sort.reset-layout",

@@ -317,10 +317,10 @@ public sealed partial class SortPanel
         ImGui.TextDisabled(current switch
         {
             PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode.First =>
-                "A matching NPC title overrides what the mod's files say.",
+                "A matching NPC title overrides what the mod's files say, and picks the NPCs/Enemies/Bosses folder.",
             PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode.Off =>
                 "Titles are ignored: only the mod's files decide, and NPC mods get no NPCs/Enemies/Bosses folder.",
-            _ => "Files decide first. The title only classifies skin-only or unclear mods and names the kind of NPC mods.",
+            _ => "Files decide first. The title only classifies skin-only or unclear mods, and for mods that are already NPC by their files it picks the NPCs/Enemies/Bosses folder.",
         });
 
         DrawNpcNameRescanHint(state, config);

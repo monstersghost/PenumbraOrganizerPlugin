@@ -17,6 +17,19 @@ public class NpcNameRescanNoteTests
             CategoryLayoutEditor.NpcNameRescanNote(NpcNameMatchMode.AfterContent, true, NpcNameMatchMode.First));
     }
 
+    [Theory] // Every ordered pair of different modes shows it, so no boolean reduction of the comparison passes.
+    [InlineData(NpcNameMatchMode.First, NpcNameMatchMode.Off)]
+    [InlineData(NpcNameMatchMode.Off, NpcNameMatchMode.First)]
+    [InlineData(NpcNameMatchMode.Off, NpcNameMatchMode.AfterContent)]
+    [InlineData(NpcNameMatchMode.AfterContent, NpcNameMatchMode.Off)]
+    [InlineData(NpcNameMatchMode.First, NpcNameMatchMode.AfterContent)]
+    public void EveryOtherPairOfDifferentModes_ShowsTheHint(NpcNameMatchMode selected, NpcNameMatchMode scannedWith)
+    {
+        Assert.Equal(
+            CategoryLayoutEditor.NpcNameRescanHint,
+            CategoryLayoutEditor.NpcNameRescanNote(selected, true, scannedWith));
+    }
+
     [Fact]
     public void SwitchingBackBeforeRescanning_ClearsTheHint()
     {
