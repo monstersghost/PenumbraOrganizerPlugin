@@ -387,5 +387,14 @@ public class ConfigurationTests
         var loaded = Newtonsoft.Json.JsonConvert.DeserializeObject<Configuration>(json)!;
 
         Assert.Equal(mode, loaded.NpcNameMatch);
+        Assert.DoesNotContain("NpcNameMatchEffective", json);
+    }
+
+    [Fact] // A hand-edited file with an undefined mode: loads, and every reader still gets the default.
+    public void NpcNameMatch_UndefinedValueInTheFile_ReadsAsAfterContent()
+    {
+        var loaded = Newtonsoft.Json.JsonConvert.DeserializeObject<Configuration>("{\"NpcNameMatch\":99}")!;
+
+        Assert.Equal(NpcNameMatchMode.AfterContent, loaded.NpcNameMatchEffective);
     }
 }
