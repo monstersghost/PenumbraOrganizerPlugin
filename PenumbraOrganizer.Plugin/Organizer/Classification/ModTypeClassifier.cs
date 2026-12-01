@@ -285,16 +285,39 @@ public static class ModTypeClassifier
     }
 
     public static ClassificationResult Classify(
-        string modName, IEnumerable<string> changedItemKeys, NpcNameMatcher npcNameMatcher)
+        string modName, IEnumerable<string> changedItemKeys, NpcNameMatcher npcNameMatcher,
+        NpcNameMatchMode nameMatch = NpcNameMatchMode.AfterContent)
     {
-        // Rule -1 (NEW): a known NPC/enemy/boss name match outranks every structural rule below,
-        // including Rule 0's own "always wins no matter what" — a deliberate, user-confirmed
-        // trade-off (see the design spec's "Accepted trade-off" section). No structural signal
-        // exists for single-named-NPC face/skin mods, so the name is the only signal available.
-        if (npcNameMatcher.Match(modName) is { } nameMatch)
-            return new(ModCategory.NPC, SubCategoryFor(nameMatch.Kind), ClassificationSource.NameHeuristic);
+        // First: a known NPC/enemy/boss title outranks every structural rule below, including Rule 0's own
+        // "always wins no matter what" (the original, user-confirmed trade-off). Kept as a mode because it still
+        // helps single-named-NPC face/skin mods that have no structural signal.
+        if (nameMatch == NpcNameMatchMode.First && npcNameMatcher.Match(modName) is { } nameMatch1)
+            return new(ModCategory.NPC, SubCategoryFor(nameMatch1.Kind), ClassificationSource.NameHeuristic);
 
-        var keys = changedItemKeys.Select(ChangedItemKeyParser.Parse).ToList();
+        var result = ClassifyStructural(changedItemKeys.Select(ChangedItemKeyParser.Parse).ToList());
+        if (nameMatch != NpcNameMatchMode.AfterContent)
+            return result;
+
+        // A structural NPC (NPC-suffix key or "(Child)" key): the category stands, the title only names the kind.
+        if (result.Category == ModCategory.NPC && result.Source == ClassificationSource.Structural)
+            return npcNameMatcher.Match(modName) is { } refine
+                ? result with { SubCategory = SubCategoryFor(refine.Kind) }
+                : result;
+
+        // Skin is the weakest customization evidence (almost every mod ships skin textures), and Unknown is no
+        // evidence at all: a matching title decides these two, otherwise they stay as they were.
+        if (result.Category == ModCategory.Skin || result == ClassificationResult.Unknown)
+            return npcNameMatcher.Match(modName) is { } hit
+                ? new(ModCategory.NPC, SubCategoryFor(hit.Kind), ClassificationSource.NameHeuristic)
+                : result;
+
+        return result;
+    }
+
+    // Everything Classify did before the name setting, after its name rule: placeholders, Gear, Mount, Minion,
+    // structural NPC, Child, Animation/VFX, Furniture, Sound, then customization. Pure on the parsed keys.
+    private static ClassificationResult ClassifyStructural(IReadOnlyList<ChangedItemKey> keys)
+    {
 
         // Rule 0: known body-slot placeholders win unconditionally, ahead of every other rule —
         // including real Gear, Mount, Minion, NPC, and Customization. User-confirmed absolute

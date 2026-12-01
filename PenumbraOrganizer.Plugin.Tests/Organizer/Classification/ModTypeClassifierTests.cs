@@ -304,7 +304,7 @@ public class ModTypeClassifierTests
         var result = ModTypeClassifier.Classify(
             "Rhul of Cool: A Y'shtola Overhaul",
             ["Customization: Miqo'te Female Face 201", "Customization: Miqo'te Female Skin Textures"],
-            matcher);
+            matcher, NpcNameMatchMode.First);
 
         Assert.Equal(ModCategory.NPC, result.Category);
         Assert.Equal("NPCs", result.SubCategory);
@@ -318,7 +318,7 @@ public class ModTypeClassifierTests
         var matcher = new NpcNameMatcher(["Alphinaud"], [], []);
 
         var result = ModTypeClassifier.Classify(
-            "Slightly Better Alphinaud", ["Didact's Coat (696-1)"], matcher);
+            "Slightly Better Alphinaud", ["Didact's Coat (696-1)"], matcher, NpcNameMatchMode.First);
 
         Assert.Equal(ModCategory.NPC, result.Category);
         Assert.Equal(ClassificationSource.NameHeuristic, result.Source);
@@ -329,7 +329,7 @@ public class ModTypeClassifierTests
     {
         var matcher = new NpcNameMatcher([], [], ["Titania"]);
 
-        var result = ModTypeClassifier.Classify("Titania Smallclothes Replacer", ["Smallclothes"], matcher);
+        var result = ModTypeClassifier.Classify("Titania Smallclothes Replacer", ["Smallclothes"], matcher, NpcNameMatchMode.First);
 
         Assert.Equal(ModCategory.NPC, result.Category);
         Assert.Equal("Bosses", result.SubCategory);
@@ -342,7 +342,7 @@ public class ModTypeClassifierTests
         var matcher = new NpcNameMatcher(["Zenos"], [], []);
 
         var result = ModTypeClassifier.Classify(
-            "Zenos Custom NPC Body", ["Smallclothes (NPC, 9903-1, Body)"], matcher);
+            "Zenos Custom NPC Body", ["Smallclothes (NPC, 9903-1, Body)"], matcher, NpcNameMatchMode.First);
 
         Assert.Equal(ModCategory.NPC, result.Category);
         Assert.Equal("NPCs", result.SubCategory);
@@ -369,6 +369,183 @@ public class ModTypeClassifierTests
         Assert.Equal(ModCategory.Gear, result.Category);
         Assert.Equal(ClassificationSource.Structural, result.Source);
     }
+
+    // --- NPC name match order (NpcNameMatchMode) ---
+    // Every assertion compares the WHOLE ClassificationResult (category, sub-category, source), never one field.
+
+    private const string ChildKey = "Customization: Elezen Female (Child) Face 201";
+    private const string NpcSuffixKey = "Smallclothes (NPC, 9903-1, Body)";
+    private const string SkinKey = "Customization: Midlander Female Skin Textures";
+    private const string FaceKey = "Customization: Miqo'te Female Face 201";
+    private const string HairKey = "Customization: Miqo'te Female Hair 115";
+    private const string BodyKey = "Customization: Miqo'te Female Tail 3";
+    private const string GearKey = "Didact's Coat (696-1)";
+
+    // "Zenos" is an NPC, "Rathalos" an enemy, "Rose Garden" a boss.
+    private static readonly NpcNameMatcher AllKinds = new(["Zenos"], ["Rathalos"], ["Rose Garden"]);
+
+    private static ClassificationResult Structural(ModCategory category, string? sub = null) =>
+        new(category, sub, ClassificationSource.Structural);
+
+    private static ClassificationResult ByName(string sub) =>
+        new(ModCategory.NPC, sub, ClassificationSource.NameHeuristic);
+
+    private static ClassificationResult After(string name, params string[] keys) =>
+        ModTypeClassifier.Classify(name, keys, AllKinds, NpcNameMatchMode.AfterContent);
+
+    [Fact] // The reported bug: a gear mod titled like a boss must stay Gear.
+    public void AfterContent_GearBeatsTheName()
+    {
+        Assert.Equal(Structural(ModCategory.Gear), After("[Prise] Rose Garden", GearKey));
+    }
+
+    [Fact] // Pins the optional argument's default: a caller that passes no mode gets AfterContent.
+    public void DefaultMode_ContentBeatsTheName()
+    {
+        var result = ModTypeClassifier.Classify("[Prise] Rose Garden", [GearKey], AllKinds);
+
+        Assert.Equal(Structural(ModCategory.Gear), result);
+    }
+
+    [Theory]
+    [InlineData(FaceKey, ModCategory.Face)]
+    [InlineData(HairKey, ModCategory.Hair)]
+    [InlineData(BodyKey, ModCategory.Body)]
+    public void AfterContent_FaceHairBodyBeatTheName(string key, ModCategory expected)
+    {
+        Assert.Equal(Structural(expected), After("Zenos Redesign", key));
+    }
+
+    [Fact]
+    public void AfterContent_SmallclothesPlaceholderStaysBody()
+    {
+        var matcher = new NpcNameMatcher([], [], ["Titania"]);
+
+        var result = ModTypeClassifier.Classify(
+            "Titania Smallclothes Replacer", ["Smallclothes"], matcher, NpcNameMatchMode.AfterContent);
+
+        Assert.Equal(Structural(ModCategory.Body), result);
+    }
+
+    [Theory] // Every strong structural result beats the title and equals the result for a non-matching title.
+    [InlineData("Archon Throne (Mount)")]
+    [InlineData("Animation")]
+    [InlineData("Housing")]
+    [InlineData("Sound")]
+    public void AfterContent_StrongStructuralResultsBeatTheName(string key)
+    {
+        var withTitle = After("Zenos Thing", key);
+        var withoutTitle = After("Unrelated Title", key);
+
+        Assert.Equal(withoutTitle, withTitle);
+        Assert.NotEqual(ModCategory.NPC, withTitle.Category);
+    }
+
+    [Fact]
+    public void AfterContent_MinionBeatsTheName()
+    {
+        var keys = new[] { "Blue-footed Booby (Battle NPC)", "Blue-footed Booby (Companion)" };
+
+        Assert.Equal(Structural(ModCategory.Minion), After("Zenos Booby", keys));
+    }
+
+    [Fact] // Face wins over Skin inside the customization pass, so the name is never asked.
+    public void AfterContent_SkinPlusFace_IsFace()
+    {
+        Assert.Equal(Structural(ModCategory.Face), After("Zenos Redesign", SkinKey, FaceKey));
+    }
+
+    [Fact] // Skin-only is the weakest evidence: a matching title wins.
+    public void AfterContent_SkinOnlyWithMatchingTitle_IsNpcByName()
+    {
+        Assert.Equal(ByName("NPCs"), After("Zenos Skin", SkinKey));
+    }
+
+    [Fact] // A title miss keeps the structural Skin result (not Unknown).
+    public void AfterContent_SkinOnlyWithNoMatch_StaysSkin()
+    {
+        Assert.Equal(Structural(ModCategory.Skin), After("akako skin", SkinKey));
+    }
+
+    [Theory] // No usable evidence plus a matching title: NPC by name. The same evidence with a miss stays Unknown.
+    [InlineData("Icon: 42992")]
+    [InlineData("Customization: Unknown")]
+    public void AfterContent_UnknownEvidence_HitIsNpcAndMissStaysUnknown(string key)
+    {
+        Assert.Equal(ByName("NPCs"), After("Zenos Portrait", key));
+        Assert.Equal(ClassificationResult.Unknown, After("Unrelated Title", key));
+    }
+
+    [Fact]
+    public void AfterContent_SkinPlusIcon_HitIsNpcAndMissStaysSkin()
+    {
+        Assert.Equal(ByName("NPCs"), After("Zenos Skin", SkinKey, "Icon: 42992"));
+        Assert.Equal(Structural(ModCategory.Skin), After("Unrelated Title", SkinKey, "Icon: 42992"));
+    }
+
+    [Fact]
+    public void AfterContent_Keyless_HitIsNpcAndMissIsUnknown()
+    {
+        Assert.Equal(ByName("NPCs"), After("Zenos Portrait"));
+        Assert.Equal(ClassificationResult.Unknown, After("higanbana [bibo]"));
+    }
+
+    [Fact] // Gear already won the structural pass, so the NPC-suffix key and the title cannot take it.
+    public void AfterContent_GearPlusNpcSuffix_StaysGear()
+    {
+        Assert.Equal(Structural(ModCategory.Gear), After("Rose Garden Redo", GearKey, NpcSuffixKey));
+    }
+
+    // The structural NPC matrix of the spec: 2 routes x 4 titles (NPC, enemy, boss, miss) x 3 modes.
+    public static IEnumerable<object[]> StructuralNpcMatrix()
+    {
+        foreach (var key in new[] { NpcSuffixKey, ChildKey })
+        foreach (var (title, sub) in new (string, string?)[]
+                 { ("Zenos Redo", "NPCs"), ("Rathalos Redo", "Enemies"), ("Rose Garden Redo", "Bosses"), ("Unrelated Title", null) })
+        foreach (var mode in Enum.GetValues<NpcNameMatchMode>())
+        {
+            var expected = mode switch
+            {
+                NpcNameMatchMode.First when sub is not null => new ClassificationResult(ModCategory.NPC, sub, ClassificationSource.NameHeuristic),
+                NpcNameMatchMode.AfterContent => new ClassificationResult(ModCategory.NPC, sub, ClassificationSource.Structural),
+                _ => new ClassificationResult(ModCategory.NPC, null, ClassificationSource.Structural),
+            };
+            yield return [key, title, mode, expected];
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(StructuralNpcMatrix))]
+    public void StructuralNpc_FollowsTheSpecMatrix(
+        string key, string title, NpcNameMatchMode mode, ClassificationResult expected)
+    {
+        Assert.Equal(expected, ModTypeClassifier.Classify(title, [key], AllKinds, mode));
+    }
+
+    [Fact] // Off: names never classify, so Skin-only and keyless stay as their evidence says.
+    public void Off_SkinOnlyWithBossTitle_IsSkin()
+    {
+        var result = ModTypeClassifier.Classify("Rose Garden Skin", [SkinKey], AllKinds, NpcNameMatchMode.Off);
+
+        Assert.Equal(Structural(ModCategory.Skin), result);
+    }
+
+    [Fact]
+    public void Off_KeylessWithBossTitle_IsUnknown()
+    {
+        var result = ModTypeClassifier.Classify("Rose Garden Portrait", [], AllKinds, NpcNameMatchMode.Off);
+
+        Assert.Equal(ClassificationResult.Unknown, result);
+    }
+
+    [Fact] // First is today's behavior: the name beats Gear.
+    public void First_NameBeatsGear()
+    {
+        var result = ModTypeClassifier.Classify("[Prise] Rose Garden", [GearKey], AllKinds, NpcNameMatchMode.First);
+
+        Assert.Equal(ByName("Bosses"), result);
+    }
+
 
     [Theory]
     [InlineData(ModCategory.Gear, null, "Gear")]
