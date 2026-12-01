@@ -87,6 +87,22 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>How a gear mod whose content names several bodies is filed. 0 = by priority (today).</summary>
     public PenumbraOrganizer.Plugin.Organizer.BodyTypes.MultiBodyGear GearMultiBody { get; set; }
 
+    /// <summary>
+    /// How a mod's title is used to classify it as an NPC. Read when a scan starts and published with the rows, so a
+    /// change needs a rescan. The initializer is the default for a fresh install AND for an older saved config that
+    /// lacks the property; the plain default is <see cref="PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode.AfterContent"/>.
+    /// </summary>
+    public PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode NpcNameMatch { get; set; }
+        = PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode.AfterContent;
+
+    /// <summary>The setting every reader uses: the saved value, or AfterContent when it is not a defined mode.</summary>
+    [Newtonsoft.Json.JsonIgnore]
+    [System.Text.Json.Serialization.JsonIgnore]
+    public PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode NpcNameMatchEffective =>
+        Enum.IsDefined(NpcNameMatch)
+            ? NpcNameMatch
+            : PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode.AfterContent;
+
     /// <summary>The hair priority race code ("1801"), or null for None. A set-once preference.</summary>
     public string? HairRaceCode { get; set; }
 
@@ -220,7 +236,12 @@ public sealed class Configuration : IPluginConfiguration
     /// </remarks>
     public static Configuration CreateFresh()
     {
-        var config = new Configuration { CategoryLayouts = [], RaceSplitEnabled = false };
+        var config = new Configuration
+        {
+            CategoryLayouts = [],
+            RaceSplitEnabled = false,
+            NpcNameMatch = PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode.AfterContent,
+        };
         config.SyncLegacyLayoutFields();
         return config;
     }

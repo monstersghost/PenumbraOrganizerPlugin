@@ -1,4 +1,5 @@
 using PenumbraOrganizer.Plugin.Organizer;
+using PenumbraOrganizer.Plugin.Organizer.Classification;
 
 namespace PenumbraOrganizer.Plugin.Tests;
 
@@ -341,5 +342,50 @@ public class ConfigurationTests
         var json = Newtonsoft.Json.JsonConvert.SerializeObject(new Configuration { ShowNewModPopup = false });
         Assert.Contains("\"ShowNewModPopup\":false", json);
         Assert.False(Newtonsoft.Json.JsonConvert.DeserializeObject<Configuration>(json)!.ShowNewModPopup);
+    }
+
+    [Fact]
+    public void NpcNameMatch_FreshInstallDefaultsToAfterContent()
+    {
+        Assert.Equal(NpcNameMatchMode.AfterContent, Configuration.CreateFresh().NpcNameMatch);
+    }
+
+    [Fact] // An older saved config has no such property: the initializer supplies the default.
+    public void NpcNameMatch_ConfigWithoutThePropertyLoadsAsAfterContent()
+    {
+        var loaded = Newtonsoft.Json.JsonConvert.DeserializeObject<Configuration>("{\"Version\":3}")!;
+
+        Assert.Equal(NpcNameMatchMode.AfterContent, loaded.NpcNameMatch);
+    }
+
+    [Fact] // A saved value that is not a defined mode (hand-edited or from a future build) reads as the default.
+    public void NpcNameMatchEffective_UndefinedValueReadsAsAfterContent()
+    {
+        var config = new Configuration { NpcNameMatch = (NpcNameMatchMode)99 };
+
+        Assert.Equal(NpcNameMatchMode.AfterContent, config.NpcNameMatchEffective);
+    }
+
+    [Theory]
+    [InlineData(NpcNameMatchMode.First)]
+    [InlineData(NpcNameMatchMode.Off)]
+    [InlineData(NpcNameMatchMode.AfterContent)]
+    public void NpcNameMatchEffective_DefinedValuesAreUnchanged(NpcNameMatchMode mode)
+    {
+        Assert.Equal(mode, new Configuration { NpcNameMatch = mode }.NpcNameMatchEffective);
+    }
+
+    [Theory]
+    [InlineData(NpcNameMatchMode.First)]
+    [InlineData(NpcNameMatchMode.Off)]
+    [InlineData(NpcNameMatchMode.AfterContent)]
+    public void NpcNameMatch_SurvivesSaveAndReload(NpcNameMatchMode mode)
+    {
+        var saved = new Configuration { NpcNameMatch = mode };
+
+        var json = Newtonsoft.Json.JsonConvert.SerializeObject(saved);
+        var loaded = Newtonsoft.Json.JsonConvert.DeserializeObject<Configuration>(json)!;
+
+        Assert.Equal(mode, loaded.NpcNameMatch);
     }
 }
