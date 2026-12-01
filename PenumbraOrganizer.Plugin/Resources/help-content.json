@@ -231,6 +231,11 @@
       "short": "Asks first, then turns on every split in every category (Weapon Job too: scan again) and Split by race, and turns off shared hands and feet. Folders, creator levels, Group by and priorities stay."
     },
     {
+      "id": "sort.npc-name-match",
+      "title": "NPC name match",
+      "short": "By default the mod's files decide and the title only helps skin-only or unclear mods. Before: the title wins. Never: titles are ignored. Applies at the next scan."
+    },
+    {
       "id": "sort.reset-layout",
       "title": "Reset to Recommended",
       "short": "Puts this category, or with Reset all every category, back on Recommended: folder, creator folder and splits. Nothing moves until you Sort and Apply."

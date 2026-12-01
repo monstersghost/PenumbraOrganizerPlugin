@@ -46,6 +46,20 @@ public sealed class CategoryLayoutEditor
     public static string? WeaponRescanNote(bool splitOn, bool hasRows, bool? scannedWithIt) =>
         hasRows && (scannedWithIt ?? false) != splitOn ? WeaponRescanHint : null;
 
+    /// <summary>Shown under the NPC name setting when the current rows were scanned with another mode.</summary>
+    public const string NpcNameRescanHint = "Scan again so mods are classified with this NPC name setting.";
+
+    /// <summary>
+    /// The NPC name rescan hint, or null. The mode decides at SCAN time how a title is used and rows keep no key
+    /// evidence, so the rows only match the setting after a scan made with it. Compares the full mode, not a flag,
+    /// so First to AfterContent (the change that moves a gear mod out of NPC) is caught. Rows from no known scan
+    /// show nothing: there is nothing to compare.
+    /// </summary>
+    public static string? NpcNameRescanNote(
+        PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode selected, bool hasScanned,
+        PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode? scannedWith) =>
+        hasScanned && scannedWith is { } scanned && scanned != selected ? NpcNameRescanHint : null;
+
     private readonly Action<LayoutProfile> _persist;
     private LayoutProfile _persisted;
 

@@ -508,4 +508,26 @@ public class ScanProcessorTests
     {
         Assert.Equal(NpcNameMatchMode.Off, NewProcessor(NpcNameMatchMode.Off).NpcNameMatch);
     }
+
+    [Fact] // Start under First, switch to AfterContent, rescan: the published row, the recorded mode and the hint agree.
+    public void ARescanUnderAfterContent_PublishesGearAndTheNewMode()
+    {
+        var missing = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+        var state = new OrganizerState();
+
+        var firstRow = NewProcessor(NpcNameMatchMode.First)
+            .Process(Seed(missing, name: "Zenos Glam", changedItemKeys: "Ala Mhigan Gown"), CancellationToken.None)!;
+        state.ReplaceScanAtomically([firstRow], new HashSet<string>(), npcNameMatch: NpcNameMatchMode.First);
+        Assert.Equal(ModCategory.NPC, state.Mods.Single().Category);
+
+        var processor = NewProcessor(NpcNameMatchMode.AfterContent);
+        var secondRow = processor.Process(
+            Seed(missing, name: "Zenos Glam", changedItemKeys: "Ala Mhigan Gown"), CancellationToken.None)!;
+        state.ReplaceScanAtomically([secondRow], new HashSet<string>(), npcNameMatch: processor.NpcNameMatch);
+
+        Assert.Equal(ModCategory.Gear, state.Mods.Single().Category);
+        Assert.Equal(NpcNameMatchMode.AfterContent, state.NpcNameMatchByScan);
+        Assert.Null(PenumbraOrganizer.Plugin.Windows.CategoryLayoutEditor.NpcNameRescanNote(
+            NpcNameMatchMode.AfterContent, state.HasScanned, state.NpcNameMatchByScan));
+    }
 }

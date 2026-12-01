@@ -555,7 +555,7 @@ public sealed partial class SortPanel
             : null;
 
         if (_mode == SortTabMode.Recommended)
-            DrawRecommended(config, saveConfig, gates, strategy);
+            DrawRecommended(state, config, saveConfig, gates, strategy);
         else
             DrawAdvancedLayout(state, gates, config, saveConfig, strategy, states, splitReason, bodyLabels, readEnabledMods);
 

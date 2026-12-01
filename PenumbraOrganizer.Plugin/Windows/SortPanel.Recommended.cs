@@ -56,7 +56,7 @@ public sealed partial class SortPanel
         Point(HighlightTarget.SortGroupBy);
     }
 
-    private void DrawRecommended(Configuration config, Action saveConfig, ActivityGates gates, SortStrategy strategy)
+    private void DrawRecommended(OrganizerState state, Configuration config, Action saveConfig, ActivityGates gates, SortStrategy strategy)
     {
         // The saved profile, through the per-config cache: free per frame, and what the next Sort will use.
         var profile = LayoutProfileCache.For(config);
@@ -140,5 +140,14 @@ public sealed partial class SortPanel
                 ImGui.PopTextWrapPos();
             }
         }
+
+        if (config.NpcNameMatchEffective != PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode.AfterContent)
+        {
+            ImGui.Spacing();
+            ImGui.TextDisabled(
+                "NPC name match is changed in Advanced; Recommended is \"After the mod's files\".");
+        }
+
+        DrawNpcNameRescanHint(state, config);
     }
 }

@@ -46,6 +46,7 @@ public static class HelpTopicUsage
         HelpTopics.SortExamplePath,
         HelpTopics.SortSelectAll,
         HelpTopics.SortResetLayout,
+        HelpTopics.SortNpcNameMatch,
         HelpTopics.SortSplitGear,
         HelpTopics.SortSharedHandsFeet,
         HelpTopics.SortSplitNpc,

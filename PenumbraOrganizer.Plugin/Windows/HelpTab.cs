@@ -130,6 +130,7 @@ public static class HelpTab
             HelpTopics.SortExamplePath,
             HelpTopics.SortSelectAll,
             HelpTopics.SortResetLayout,
+            HelpTopics.SortNpcNameMatch,
             HelpTopics.SortSplitGear,
             HelpTopics.SortSharedHandsFeet,
             HelpTopics.SortSplitNpc,

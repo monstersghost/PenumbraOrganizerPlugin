@@ -64,6 +64,7 @@ public static class HelpTopics
     public static readonly HelpTopic SortExamplePath = new("sort.example-path");
     public static readonly HelpTopic SortSelectAll = new("sort.select-all");
     public static readonly HelpTopic SortResetLayout = new("sort.reset-layout");
+    public static readonly HelpTopic SortNpcNameMatch = new("sort.npc-name-match");
     public static readonly HelpTopic SortSplitGear = new("sort.split-gear");
     public static readonly HelpTopic SortSplitNpc = new("sort.split-npc");
     public static readonly HelpTopic SortSplitHair = new("sort.split-hair");

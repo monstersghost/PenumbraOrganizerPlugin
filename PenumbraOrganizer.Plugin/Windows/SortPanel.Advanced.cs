@@ -271,8 +271,59 @@ public sealed partial class SortPanel
             }
         }
 
+        if (category == ModCategory.NPC)
+            DrawNpcNameMatch(state, config, saveConfig);
+
         if (category == ModCategory.NPC && states.ScrapedNpcCheckbox.Visible)
             DrawScrapedNpcList(config, saveConfig, states);
+    }
+
+    private static readonly (PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode Mode, string Label)[]
+        NpcNameChoices =
+    [
+        (PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode.AfterContent, "After the mod's files (recommended)"),
+        (PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode.First, "Before the mod's files"),
+        (PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode.Off, "Never by name"),
+    ];
+
+    // Drawn on both Sort screens: the rows are stale on either one after a mode change, so the hint must not depend on
+    // which screen is showing.
+    private static void DrawNpcNameRescanHint(OrganizerState state, Configuration config)
+    {
+        if (CategoryLayoutEditor.NpcNameRescanNote(
+                config.NpcNameMatchEffective, state.HasScanned, state.NpcNameMatchByScan) is { } rescan)
+            ImGui.TextDisabled(rescan);
+    }
+
+    private void DrawNpcNameMatch(OrganizerState state, Configuration config, Action saveConfig)
+    {
+        ImGui.Spacing();
+        FieldLabel.Draw("NPC name match");
+        ImGui.SetNextItemWidth(260);
+        var current = config.NpcNameMatchEffective;
+        if (ImGui.BeginCombo("##npc-name-match", NpcNameChoices.First(c => c.Mode == current).Label))
+        {
+            foreach (var (mode, label) in NpcNameChoices)
+            {
+                if (ImGui.Selectable($"{label}##npc-name-{mode}", mode == current) && mode != current)
+                {
+                    config.NpcNameMatch = mode;
+                    saveConfig();
+                }
+            }
+            ImGui.EndCombo();
+        }
+        Help.Tooltip(HelpTopics.SortNpcNameMatch);
+        ImGui.TextDisabled(current switch
+        {
+            PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode.First =>
+                "A matching NPC title overrides what the mod's files say.",
+            PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode.Off =>
+                "Titles are ignored: only the mod's files decide, and NPC mods get no NPCs/Enemies/Bosses folder.",
+            _ => "Files decide first. The title only classifies skin-only or unclear mods and names the kind of NPC mods.",
+        });
+
+        DrawNpcNameRescanHint(state, config);
     }
 
     // Shown only while Hair number is on (SortLayout's rule). Saved by PersistHairChoices, every frame it changes.
