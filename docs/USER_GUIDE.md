@@ -424,6 +424,16 @@ over when you updated. The old checkbox names map to the category splits like th
 | Split emotes by emote | Animation: Emote |
 | Race rows | Race in Hair, Face and Skin; Eyes by race in Face; Tails, ears and horns by race and Racial scaling by race in Body |
 
+#### NPC name match
+
+A mod is filed as an NPC when its files say so (NPC keys, child models), or when its title matches a known NPC, enemy or boss name. **NPC name match** (Advanced, NPC category) decides which wins:
+
+- **After the mod's files (recommended).** Face, Hair, Body, Gear and similar files decide first. The title only decides mods whose files show nothing or only skin textures, and it names the kind (NPCs, Enemies, Bosses) of mods that are already NPCs by their files.
+- **Before the mod's files.** The title always wins (how earlier versions worked).
+- **Never by name.** Titles are ignored.
+
+The setting is used when you scan, so scan again after changing it. A gear mod with a title like a boss name, for example, is now filed as Gear instead of NPCs.
+
 #### Group by
 
 This picks the shape of the path:
