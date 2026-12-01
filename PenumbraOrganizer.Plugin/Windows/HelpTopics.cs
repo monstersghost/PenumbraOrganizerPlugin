@@ -13,7 +13,10 @@ public static class HelpTopics
     public static readonly HelpTopic FirstRunWelcome = new("firstrun.welcome");
     public static readonly HelpTopic FirstRunScan = new("firstrun.scan");
     public static readonly HelpTopic FirstRunProtect = new("firstrun.protect");
-    public static readonly HelpTopic FirstRunSort = new("firstrun.sort");
+    public static readonly HelpTopic FirstRunSortRecommended = new("firstrun.sort-recommended");
+    public static readonly HelpTopic FirstRunSortAdvanced = new("firstrun.sort-advanced");
+    public static readonly HelpTopic FirstRunSortBodies = new("firstrun.sort-bodies");
+    public static readonly HelpTopic FirstRunSortRules = new("firstrun.sort-rules");
     public static readonly HelpTopic FirstRunReview = new("firstrun.review");
     public static readonly HelpTopic FirstRunApply = new("firstrun.apply");
     public static readonly HelpTopic FirstRunHistory = new("firstrun.history");

@@ -7,23 +7,25 @@ namespace PenumbraOrganizer.Plugin.Windows;
 public sealed partial class MainWindow
 {
     // Supplied by the plugin: what the first-run walkthrough is pointing at right now.
-    internal Func<(HighlightTarget Tab, HighlightTarget Button)>? TutorialHighlight { get; set; }
+    internal Func<TutorialPoint>? TutorialHighlight { get; set; }
 
-    private (HighlightTarget Tab, HighlightTarget Button) _highlight;
-    private (HighlightTarget Tab, HighlightTarget Button) _lastHighlight;
+    private TutorialPoint _highlight = TutorialPoint.None;
+    private TutorialPoint _lastHighlight = TutorialPoint.None;
     private HighlightTarget _tabToSelect;
 
     // Once per frame, before the tabs. A change of tab target selects that tab for ONE frame, so the
     // user can click away afterwards without the walkthrough dragging them back.
     private void RefreshTutorialHighlight()
     {
-        _highlight = TutorialHighlight?.Invoke() ?? (HighlightTarget.None, HighlightTarget.None);
+        _highlight = TutorialHighlight?.Invoke() ?? TutorialPoint.None;
         // Any change of step re-selects its tab, so moving from the Review step to the Apply step
         // (same tab) brings the user back if they clicked away in between.
         if (_highlight != _lastHighlight)
         {
             _lastHighlight = _highlight;
             _tabToSelect = _highlight.Tab;
+            // The Sort tab shows the screen (and category) the step describes, once per step.
+            _sortPanel.RequestTutorialView(_highlight.SortMode, _highlight.Category);
         }
     }
 
@@ -57,10 +59,14 @@ public sealed partial class MainWindow
         return extra;
     }
 
+    /// <summary>Whether the walkthrough is pointing at <paramref name="me"/> right now (a tab or any listed control).</summary>
+    internal bool IsPointedAt(HighlightTarget me) =>
+        me != HighlightTarget.None && (_highlight.Tab == me || _highlight.Targets.Contains(me));
+
     /// <summary>Outlines the item just drawn when the walkthrough is pointing at <paramref name="me"/>.</summary>
     internal void OutlineLastItem(HighlightTarget me)
     {
-        if (me == HighlightTarget.None || (_highlight.Tab != me && _highlight.Button != me))
+        if (!IsPointedAt(me))
             return;
 
         // A slow pulse so it reads as "look here" without flashing.

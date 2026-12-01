@@ -19,7 +19,10 @@ public sealed class FirstRunSteps
         HelpTopics.FirstRunWelcome,
         HelpTopics.FirstRunScan,
         HelpTopics.FirstRunProtect,
-        HelpTopics.FirstRunSort,
+        HelpTopics.FirstRunSortRecommended,
+        HelpTopics.FirstRunSortAdvanced,
+        HelpTopics.FirstRunSortBodies,
+        HelpTopics.FirstRunSortRules,
         HelpTopics.FirstRunReview,
         HelpTopics.FirstRunApply,
         HelpTopics.FirstRunHistory,
@@ -28,25 +31,46 @@ public sealed class FirstRunSteps
 
     // What each step points at: the tab to switch to and, optionally, the one button to outline.
     // A table beside the step order rather than data in the resource, because it is behaviour.
-    private static readonly Dictionary<string, (HighlightTarget Tab, HighlightTarget Button)> Highlights = new()
+    private static readonly Dictionary<string, TutorialPoint> Highlights = new()
     {
-        [HelpTopics.FirstRunWelcome.Id] = (HighlightTarget.None, HighlightTarget.None),
-        [HelpTopics.FirstRunScan.Id] = (HighlightTarget.ScanTab, HighlightTarget.RefreshButton),
-        [HelpTopics.FirstRunProtect.Id] = (HighlightTarget.ProtectTab, HighlightTarget.None),
-        [HelpTopics.FirstRunSort.Id] = (HighlightTarget.SortTab, HighlightTarget.SortButton),
-        [HelpTopics.FirstRunReview.Id] = (HighlightTarget.ReviewTab, HighlightTarget.None),
-        [HelpTopics.FirstRunApply.Id] = (HighlightTarget.ReviewTab, HighlightTarget.ApplyButton),
-        [HelpTopics.FirstRunHistory.Id] = (HighlightTarget.HistoryTab, HighlightTarget.None),
-        [HelpTopics.FirstRunHelp.Id] = (HighlightTarget.HelpTab, HighlightTarget.None),
+        [HelpTopics.FirstRunWelcome.Id] = TutorialPoint.None,
+        [HelpTopics.FirstRunScan.Id] = new(HighlightTarget.ScanTab, [HighlightTarget.RefreshButton]),
+        [HelpTopics.FirstRunProtect.Id] = new(HighlightTarget.ProtectTab, []),
+        [HelpTopics.FirstRunSortRecommended.Id] = new(
+            HighlightTarget.SortTab,
+            [HighlightTarget.SortModeSwitch, HighlightTarget.SortGroupBy, HighlightTarget.SortExamples],
+            SortTabMode.Recommended),
+        [HelpTopics.FirstRunSortAdvanced.Id] = new(
+            HighlightTarget.SortTab,
+            [HighlightTarget.SortModeSwitch, HighlightTarget.SortSelectAll, HighlightTarget.SortResetAll,
+             HighlightTarget.SortCategoryList],
+            SortTabMode.Advanced),
+        [HelpTopics.FirstRunSortBodies.Id] = new(
+            HighlightTarget.SortTab,
+            [HighlightTarget.SortBodyPriority, HighlightTarget.SortGearMultiBody],
+            SortTabMode.Advanced,
+            PenumbraOrganizer.Core.Classification.ModCategory.Gear),
+        [HelpTopics.FirstRunSortRules.Id] = new(
+            HighlightTarget.SortTab,
+            [HighlightTarget.SortRules, HighlightTarget.SortAutoSort, HighlightTarget.SortButton],
+            SortTabMode.Advanced),
+        [HelpTopics.FirstRunReview.Id] = new(HighlightTarget.ReviewTab, []),
+        [HelpTopics.FirstRunApply.Id] = new(HighlightTarget.ReviewTab, [HighlightTarget.ApplyButton]),
+        [HelpTopics.FirstRunHistory.Id] = new(HighlightTarget.HistoryTab, []),
+        [HelpTopics.FirstRunHelp.Id] = new(HighlightTarget.HelpTab, []),
     };
 
     public static bool HasHighlightEntry(HelpTopic topic) => Highlights.ContainsKey(topic.Id);
 
     /// <summary>The tab the current step points at; None for the welcome and the Penumbra notice.</summary>
-    public HighlightTarget Tab => _penumbraAvailable && Highlights.TryGetValue(Current.Id, out var h) ? h.Tab : HighlightTarget.None;
+    public HighlightTarget Tab => Point.Tab;
 
-    /// <summary>The single button the current step points at, if any.</summary>
-    public HighlightTarget Button => _penumbraAvailable && Highlights.TryGetValue(Current.Id, out var h) ? h.Button : HighlightTarget.None;
+    /// <summary>The first control the current step points at, if any.</summary>
+    public HighlightTarget Button => Point.Button;
+
+    /// <summary>Everything the current step points at; <see cref="TutorialPoint.None"/> on the Penumbra notice.</summary>
+    public TutorialPoint Point =>
+        _penumbraAvailable && Highlights.TryGetValue(Current.Id, out var h) ? h : TutorialPoint.None;
 
     private readonly IReadOnlyList<HelpTopic> _steps;
     private readonly bool _penumbraAvailable;

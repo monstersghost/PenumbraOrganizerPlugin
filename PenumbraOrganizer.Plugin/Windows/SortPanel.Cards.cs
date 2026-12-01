@@ -25,7 +25,7 @@ public sealed partial class SortPanel
             DrawRules(state, gates, config, saveConfig, canonicalizeCreator);
     }
 
-    private static void DrawSortSettingsCard(Configuration config, Action saveConfig)
+    private void DrawSortSettingsCard(Configuration config, Action saveConfig)
     {
         ImGui.Spacing();
         using var card = Card.Begin("##sort-settings-card");

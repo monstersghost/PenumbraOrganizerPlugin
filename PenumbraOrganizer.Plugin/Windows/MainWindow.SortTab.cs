@@ -54,6 +54,8 @@ public sealed partial class MainWindow
             return;
 
         var gates = CurrentGates();
+        _sortPanel.Outline ??= OutlineLastItem;
+        _sortPanel.IsPointedAt ??= IsPointedAt;
 
         // The Sort button and its Group by / What to sort controls are pinned: drawn here, outside the
         // scrolling child below, so they stay in view while the rest of the tab scrolls.

@@ -24,15 +24,15 @@ public sealed class FirstRunWindow : Window
         // FirstUseEver, and offset rather than centred: MainWindow centres itself, and two centred
         // windows would sit on top of each other - which defeats a walkthrough that tells you to go
         // and press things in the window behind it.
-        Size = new Vector2(420, 260);
+        Size = new Vector2(420, 300);
         SizeCondition = ImGuiCond.FirstUseEver;
         Position = new Vector2(80, 80);
         PositionCondition = ImGuiCond.FirstUseEver;
     }
 
     /// <summary>What the main window should outline right now; nothing unless the walkthrough is open.</summary>
-    public (HighlightTarget Tab, HighlightTarget Button) CurrentHighlight =>
-        IsOpen && _steps.IsWalkthrough ? (_steps.Tab, _steps.Button) : (HighlightTarget.None, HighlightTarget.None);
+    public TutorialPoint CurrentHighlight =>
+        IsOpen && _steps.IsWalkthrough ? _steps.Point : TutorialPoint.None;
 
     /// <summary>
     /// Starts a fresh run. Progress is deliberately not resumed - reopening starts at step one.

@@ -36,6 +36,11 @@ public sealed partial class SortPanel
         var editor = EditorFor(config, saveConfig);
         var gateOpen = gates.CanStageProposals;
         var gateReason = gateOpen ? null : ActivityGateReason;
+        if (_pendingCategory is { } tutorialCategory)
+        {
+            editor.Select(tutorialCategory);
+            _pendingCategory = null;
+        }
 
         using var card = Card.Begin("##sort-advanced-layout");
         if (!card)
@@ -52,6 +57,7 @@ public sealed partial class SortPanel
 
         var columns = WidgetLayout.Columns(ImGui.GetContentRegionAvail().X, ImGui.GetStyle().ItemSpacing.X);
         DrawCategoryList(editor, columns.ListWidth);
+        Point(HighlightTarget.SortCategoryList);
         if (!columns.Stacked)
             ImGui.SameLine();
 
@@ -72,6 +78,7 @@ public sealed partial class SortPanel
         if (ImGui.Button("Select all splits##select-all-splits"))
             ImGui.OpenPopup(SelectAllPopupTitle);
         ImGui.EndDisabled();
+        Point(HighlightTarget.SortSelectAll);
         Help.Tooltip(HelpTopics.SortSelectAll, enabled ? null : disabledReason);
 
         if (!ImGui.BeginPopupModal(SelectAllPopupTitle))
@@ -99,12 +106,13 @@ public sealed partial class SortPanel
         ImGui.EndPopup();
     }
 
-    private static void DrawAdvancedHeaderButtons(CategoryLayoutEditor editor, bool gateOpen, string? gateReason)
+    private void DrawAdvancedHeaderButtons(CategoryLayoutEditor editor, bool gateOpen, string? gateReason)
     {
         ImGui.BeginDisabled(!gateOpen || editor.CustomCount == 0);
         if (ImGui.Button("Reset all to Recommended##reset-all-layouts"))
             editor.ResetAll();
         ImGui.EndDisabled();
+        Point(HighlightTarget.SortResetAll);
         Help.Tooltip(HelpTopics.SortResetLayout, gateReason);
     }
 

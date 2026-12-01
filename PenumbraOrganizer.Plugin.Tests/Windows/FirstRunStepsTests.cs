@@ -226,20 +226,23 @@ public class FirstRunStepsTests
     [Fact]
     public void TheWalkthroughIsShortEnoughToFinish()
     {
-        // A guided first run nobody reaches the end of is worse than none. Five to eight steps was
-        // the design intent; this catches it growing into a manual by accretion.
-        Assert.InRange(FirstRunSteps.DefaultSteps.Count, 5, 8);
+        // A guided first run nobody reaches the end of is worse than none. The Sort tab earns extra steps (its
+        // Recommended and Advanced screens, bodies and races, rules), so the ceiling is twelve, not manual-length.
+        Assert.InRange(FirstRunSteps.DefaultSteps.Count, 5, 12);
     }
 
     [Theory]
     [InlineData(0, HighlightTarget.None, HighlightTarget.None)]
     [InlineData(1, HighlightTarget.ScanTab, HighlightTarget.RefreshButton)]
     [InlineData(2, HighlightTarget.ProtectTab, HighlightTarget.None)]
-    [InlineData(3, HighlightTarget.SortTab, HighlightTarget.SortButton)]
-    [InlineData(4, HighlightTarget.ReviewTab, HighlightTarget.None)]
-    [InlineData(5, HighlightTarget.ReviewTab, HighlightTarget.ApplyButton)]
-    [InlineData(6, HighlightTarget.HistoryTab, HighlightTarget.None)]
-    [InlineData(7, HighlightTarget.HelpTab, HighlightTarget.None)]
+    [InlineData(3, HighlightTarget.SortTab, HighlightTarget.SortModeSwitch)]
+    [InlineData(4, HighlightTarget.SortTab, HighlightTarget.SortModeSwitch)]
+    [InlineData(5, HighlightTarget.SortTab, HighlightTarget.SortBodyPriority)]
+    [InlineData(6, HighlightTarget.SortTab, HighlightTarget.SortRules)]
+    [InlineData(7, HighlightTarget.ReviewTab, HighlightTarget.None)]
+    [InlineData(8, HighlightTarget.ReviewTab, HighlightTarget.ApplyButton)]
+    [InlineData(9, HighlightTarget.HistoryTab, HighlightTarget.None)]
+    [InlineData(10, HighlightTarget.HelpTab, HighlightTarget.None)]
     public void EachStep_PointsAtTheTabAndButtonItDescribes(int index, HighlightTarget tab, HighlightTarget button)
     {
         var steps = new FirstRunSteps(penumbraAvailable: true);
@@ -248,6 +251,38 @@ public class FirstRunStepsTests
 
         Assert.Equal(tab, steps.Tab);
         Assert.Equal(button, steps.Button);
+    }
+
+    [Fact]
+    public void TheSortSteps_ShowTheScreenAndCategoryTheyDescribe()
+    {
+        var steps = new FirstRunSteps(penumbraAvailable: true);
+        for (var i = 0; i < 3; i++)
+            steps.Next();
+        Assert.Equal(SortTabMode.Recommended, steps.Point.SortMode);
+
+        steps.Next();
+        Assert.Equal(SortTabMode.Advanced, steps.Point.SortMode);
+        Assert.Contains(HighlightTarget.SortSelectAll, steps.Point.Targets);
+        Assert.Contains(HighlightTarget.SortResetAll, steps.Point.Targets);
+
+        steps.Next();
+        Assert.Equal(PenumbraOrganizer.Core.Classification.ModCategory.Gear, steps.Point.Category);
+        Assert.Contains(HighlightTarget.SortGearMultiBody, steps.Point.Targets);
+
+        steps.Next();
+        Assert.Contains(HighlightTarget.SortRules, steps.Point.Targets);
+        Assert.Contains(HighlightTarget.SortAutoSort, steps.Point.Targets);
+        Assert.Contains(HighlightTarget.SortButton, steps.Point.Targets);
+    }
+
+    [Fact]
+    public void AStep_ReturnsTheSameInstanceEveryFrame_SoAChangeOfStepIsDetectable()
+    {
+        var steps = new FirstRunSteps(penumbraAvailable: true);
+        steps.Next();
+
+        Assert.Same(steps.Point, steps.Point);
     }
 
     [Fact]
@@ -262,7 +297,7 @@ public class FirstRunStepsTests
     [Fact]
     public void EveryDefaultStep_HasAnEntryInTheHighlightTable()
     {
-        Assert.Equal(8, FirstRunSteps.DefaultSteps.Count);
+        Assert.Equal(11, FirstRunSteps.DefaultSteps.Count);
         Assert.All(FirstRunSteps.DefaultSteps, t => Assert.True(FirstRunSteps.HasHighlightEntry(t)));
     }
 }

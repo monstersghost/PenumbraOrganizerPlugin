@@ -3,7 +3,7 @@
     {
       "id": "firstrun.welcome",
       "title": "Welcome",
-      "step": "This plugin tidies the folder tree Penumbra shows you. It never edits, renames or deletes your mod files, and it never changes what a mod does in game.\n\nThis walkthrough has eight short steps. As you go, the plugin window behind this one switches tab and outlines what to press. You can leave at any time - it will not come back."
+      "step": "This plugin tidies the folder tree Penumbra shows you. It never edits, renames or deletes your mod files, and it never changes what a mod does in game.\n\nThis walkthrough has eleven short steps. As you go, the plugin window behind this one switches tab and outlines what to press. You can leave at any time - it will not come back."
     },
     {
       "id": "firstrun.scan",
@@ -16,23 +16,38 @@
       "step": "On the Protect tab, tick any mod that should keep exactly where it is, or click a folder's box to protect everything inside it. Protected items are skipped by every sort and by Apply. Protect all protects everything.\n\nMods from Heliosphere and Proteus are left alone by default. If you use them, a dropdown per tool lets you sort them inside their own folder or treat them like any other mod."
     },
     {
-      "id": "firstrun.sort",
-      "title": "Step 3: Choose a layout",
-      "step": "On the Sort tab, keep the Recommended layout or switch to Advanced to change any kind of mod, and press Sort.\n\nNothing moves yet. Sort only works out where each mod would go. Your choices are remembered for next time."
+      "id": "firstrun.sort-recommended",
+      "title": "Step 3: Sort, the Recommended layout",
+      "step": "The Sort tab opens on Recommended (the switch is outlined). It is a tidy layout that suits most libraries, and the example paths show exactly what it produces for each kind of mod.\n\nGroup by and What to sort (outlined) sit at the top. Group by puts the creator in the path or not. What to sort can be your whole library or only the mods loose in the root, which is how you sort a partial library.\n\nNothing moves yet. Sort only works out where each mod would go."
+    },
+    {
+      "id": "firstrun.sort-advanced",
+      "title": "Step 4: Sort, Advanced",
+      "step": "Advanced lets you change the layout of each kind of mod. Pick a category in the list (outlined), then choose its folder name and which splits it uses, such as gear by slot or hair by number.\n\nSelect all splits turns on every split for the most detailed layout. Reset all to Recommended undoes your changes, and it is on the Recommended screen too when something is customised."
+    },
+    {
+      "id": "firstrun.sort-bodies",
+      "title": "Step 5: Bodies and races",
+      "step": "Gear and body mods can be split by body type (Bibo+, Rue+ and so on). Body priority (outlined) ranks your bodies: a mod that supports several is filed under the highest one.\n\nGear for several bodies decides what happens to a gear mod whose own files name two or more bodies. It can follow your priority, go to a shared Multi-body folder, or use the plain slot folders (Top, Legs, Feet) with no body folder.\n\nThe race split and Race priority work the same way for hair, face and skin."
+    },
+    {
+      "id": "firstrun.sort-rules",
+      "title": "Step 6: Rules, Auto sort and the Sort button",
+      "step": "Rules (outlined) let you send specific mods to a folder of your choosing by keyword, and they apply on both screens. Auto sort decides what happens when you install new mods: ask, sort them automatically, or do nothing.\n\nWhen you are happy with the layout, press Sort (outlined). It only proposes a plan."
     },
     {
       "id": "firstrun.review",
-      "title": "Step 4: Check the plan",
+      "title": "Step 7: Check the plan",
       "step": "The Review Changes tab shows every mod's current folder beside the proposed one.\n\nAnything that would block the move is listed at the top in red. Two mods landing on the same path is the usual one, and Protect & Skip All Blocking Mods clears them in one go. You can also export the plan to a workbook, edit it in Excel and import it back."
     },
     {
       "id": "firstrun.apply",
-      "title": "Step 5: Apply",
+      "title": "Step 8: Apply",
       "step": "When the plan looks right, press Apply (outlined). That is the only step in this loop that changes your library.\n\nA backup is taken automatically first. If some mods could not be moved, a Show failed mods button names them and says why."
     },
     {
       "id": "firstrun.history",
-      "title": "Step 6: Undo",
+      "title": "Step 9: Undo",
       "step": "The History tab keeps a backup from before every Apply. Press Restore on one to put your library back exactly as it was.\n\nProtection does not block this, so it works even for mods you protected afterwards."
     },
     {

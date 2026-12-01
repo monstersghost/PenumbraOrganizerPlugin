@@ -162,7 +162,10 @@ public sealed partial class SortPanel
             ImGui.SetNextItemOpen(true);
 
         // ### keeps the id stable while the count in the label changes, so the header stays open or closed.
+        if (Pointed(HighlightTarget.SortRules))
+            ImGui.SetNextItemOpen(true);
         var open = ImGui.CollapsingHeader($"Rules ({_rules.Rows.Count})###sort-rules");
+        Point(HighlightTarget.SortRules);
         Help.Tooltip(HelpTopics.SortRules);
         if (!open)
             return;
@@ -450,7 +453,17 @@ public sealed partial class SortPanel
             _mode = CategoryLayoutEditor.InitialMode(LayoutProfileCache.For(config));
         }
 
+        if (_pendingMode is { } tutorialMode)
+        {
+            SetMode(tutorialMode);
+            _pendingMode = null;
+        }
+
+        // A group, so the outline surrounds the whole switch rather than its last segment.
+        ImGui.BeginGroup();
         DrawModeSwitch();
+        ImGui.EndGroup();
+        Point(HighlightTarget.SortModeSwitch);
         ImGui.SameLine();
         var rootOnly = _whatToSortIndex == 1;
 
@@ -542,7 +555,7 @@ public sealed partial class SortPanel
             : null;
 
         if (_mode == SortTabMode.Recommended)
-            DrawRecommended(config, gates, strategy);
+            DrawRecommended(config, saveConfig, gates, strategy);
         else
             DrawAdvancedLayout(state, gates, config, saveConfig, strategy, states, splitReason, bodyLabels, readEnabledMods);
 
@@ -572,9 +585,13 @@ public sealed partial class SortPanel
     // The Auto sort card (first the "Advanced" section, then "Sort settings"; Advanced is now a mode). Collapsed by
     // default. Saved the moment it changes, like the other Sort tab choices. The ### id is the one the card had as
     // Sort settings, so a header the user left open stays open after the rename.
-    private static void DrawSortSettings(Configuration config, Action saveConfig)
+    private void DrawSortSettings(Configuration config, Action saveConfig)
     {
-        if (!ImGui.CollapsingHeader("Auto sort###sort-settings"))
+        if (Pointed(HighlightTarget.SortAutoSort))
+            ImGui.SetNextItemOpen(true);
+        var autoSortOpen = ImGui.CollapsingHeader("Auto sort###sort-settings");
+        Point(HighlightTarget.SortAutoSort);
+        if (!autoSortOpen)
             return;
 
         var index = (int)config.NewModAction;
@@ -678,7 +695,10 @@ public sealed partial class SortPanel
         SortControlStates states, bool anyBodySplit,
         OrganizerState state, Func<CollectionRead?>? readEnabledMods)
     {
+        if (Pointed(HighlightTarget.SortBodyPriority))
+            ImGui.SetNextItemOpen(true);
         var open = ImGui.CollapsingHeader("Body priority##body-priority");
+        Point(HighlightTarget.SortBodyPriority);
         // Right after the header it explains: Help.Tooltip binds to the last submitted item, so a
         // tooltip at the end of the method would land on the Reset button or the nested header.
         Help.Tooltip(HelpTopics.SortBodyPriority);
@@ -828,6 +848,7 @@ public sealed partial class SortPanel
             }
             ImGui.EndCombo();
         }
+        Point(HighlightTarget.SortGearMultiBody);
         ImGui.TextDisabled("Only for gear whose own files name two or more bodies.");
     }
 }

@@ -16,4 +16,31 @@ public enum HighlightTarget
     RefreshButton,
     SortButton,
     ApplyButton,
+    SortModeSwitch,
+    SortGroupBy,
+    SortExamples,
+    SortCategoryList,
+    SortSelectAll,
+    SortResetAll,
+    SortBodyPriority,
+    SortGearMultiBody,
+    SortRules,
+    SortAutoSort,
+}
+
+/// <summary>
+/// Everything one walkthrough step points at: a tab to switch to, any number of controls to outline,
+/// and, for the Sort tab, the screen (and category) it should be showing. Static per step, so the
+/// same instance comes back every frame and a change of step is a change of reference.
+/// </summary>
+public sealed record TutorialPoint(
+    HighlightTarget Tab,
+    IReadOnlyList<HighlightTarget> Targets,
+    SortTabMode? SortMode = null,
+    PenumbraOrganizer.Core.Classification.ModCategory? Category = null)
+{
+    public static readonly TutorialPoint None = new(HighlightTarget.None, []);
+
+    /// <summary>The first control, kept for steps that point at exactly one.</summary>
+    public HighlightTarget Button => Targets.Count > 0 ? Targets[0] : HighlightTarget.None;
 }

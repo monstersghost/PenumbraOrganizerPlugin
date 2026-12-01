@@ -34,6 +34,7 @@ public sealed partial class SortPanel
     // Group by and What to sort, in one row. Group by is also the creator level every category inherits.
     private void DrawGroupingRow(ActivityGates gates)
     {
+        ImGui.BeginGroup();
         var reason = gates.CanStageProposals ? null : ActivityGateReason;
         // ImGui draws a combo's label to its RIGHT, so each label is drawn first (FieldLabel) and the combo gets a
         // hidden (##) label; that way the label reads before its dropdown.
@@ -51,9 +52,11 @@ public sealed partial class SortPanel
         ImGui.Combo("##what-to-sort", ref _whatToSortIndex, WhatToSortLabels, WhatToSortLabels.Length);
         ImGui.EndDisabled();
         Help.Tooltip(HelpTopics.SortWhatToSort, reason);
+        ImGui.EndGroup();
+        Point(HighlightTarget.SortGroupBy);
     }
 
-    private void DrawRecommended(Configuration config, ActivityGates gates, SortStrategy strategy)
+    private void DrawRecommended(Configuration config, Action saveConfig, ActivityGates gates, SortStrategy strategy)
     {
         // The saved profile, through the per-config cache: free per frame, and what the next Sort will use.
         var profile = LayoutProfileCache.For(config);
@@ -67,11 +70,14 @@ public sealed partial class SortPanel
                 ImGui.Spacing();
                 DrawGroupingRow(gates);
                 ImGui.Spacing();
+                ImGui.BeginGroup();
                 foreach (var category in ExamplePaths.RecommendedPreview)
                 {
                     PathPreview.Draw(ExamplePaths.For(category, profile[category], strategy, _raceEnabled), category.ToString());
                     Help.Tooltip(HelpTopics.SortExamplePath);
                 }
+                ImGui.EndGroup();
+                Point(HighlightTarget.SortExamples);
 
                 // Customised categories show in the examples above, so this screen never describes a layout it
                 // will not produce; the note says why they may differ from the list below.
@@ -83,6 +89,15 @@ public sealed partial class SortPanel
                     ImGui.SameLine();
                     if (ImGui.SmallButton("Show in Advanced##recommended-show-advanced"))
                         SetMode(SortTabMode.Advanced);
+
+                    // The same reset Advanced has, here too: the way back to Recommended should not need a screen
+                    // that exists only to customise.
+                    ImGui.SameLine();
+                    ImGui.BeginDisabled(!gates.CanStageProposals);
+                    if (ImGui.SmallButton("Reset all to Recommended##recommended-reset-all"))
+                        EditorFor(config, saveConfig).ResetAll();
+                    ImGui.EndDisabled();
+                    Help.Tooltip(HelpTopics.SortResetLayout, gates.CanStageProposals ? null : ActivityGateReason);
                 }
 
                 // Rules are edited in Advanced only but still apply here, so a rule the examples above do not show
