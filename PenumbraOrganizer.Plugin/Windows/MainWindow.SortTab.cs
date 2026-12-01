@@ -46,6 +46,19 @@ public sealed partial class MainWindow
             RequestTab(HighlightTarget.ProtectTab);
     }
 
+    // After a sort, says when the workbook's "As suggested by Sort" export is off and what turns it back on, so the
+    // Sort tab explains it too. Silent before the first sort (the Review tab says "Press Sort first").
+    private void DrawWorkbookExportNote()
+    {
+        if (_plugin.OrganizerState.LastSortSummary is null
+            || _plugin.SuggestedWorkbookUnavailableReason() is not { } reason)
+            return;
+
+        ImGui.PushTextWrapPos();
+        ImGui.TextColored(PluginTheme.TextMuted, $"Workbook export \"As suggested by Sort\" is off: {reason}");
+        ImGui.PopTextWrapPos();
+    }
+
     private void DrawSortTab()
     {
         using var tab = ImRaii.TabItem("Sort", TutorialTabFlags(HighlightTarget.SortTab));
@@ -66,7 +79,11 @@ public sealed partial class MainWindow
             () => _sortHelpRequested = true,
             () => OutlineLastItem(HighlightTarget.SortButton),
             // In the pinned bar, on both screens, for someone who opens Sort without visiting Protect.
-            DrawToolModeStatus);
+            () =>
+            {
+                DrawToolModeStatus();
+                DrawWorkbookExportNote();
+            });
 
         // Fills the rest of the tab: a zero size is "all the space left", read here, after the pinned bar (status
         // line included, however many lines it wrapped to) has been drawn. ImRaii.Child ends the child when this
