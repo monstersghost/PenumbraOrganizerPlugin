@@ -1,5 +1,6 @@
 using PenumbraOrganizer.Core.Classification;
 using PenumbraOrganizer.Plugin.Organizer;
+using PenumbraOrganizer.Plugin.Organizer.Classification;
 
 namespace PenumbraOrganizer.Plugin.Tests.Organizer;
 
@@ -1706,5 +1707,27 @@ public class OrganizerStateTests
 
         Assert.Null(state.BodyLabels);
         Assert.Empty(state.ProtectedFolders);
+    }
+
+    [Fact]
+    public void ReplaceScanAtomically_RecordsTheNpcNameMatchModeOfTheScan()
+    {
+        var state = new OrganizerState();
+        var row = new OrganizerModRow { Identifier = "a", Name = "A", Author = "x", CurrentPath = "A", ProposedPath = "A" };
+
+        state.ReplaceScanAtomically([row], new HashSet<string>(), npcNameMatch: NpcNameMatchMode.First);
+
+        Assert.Equal(NpcNameMatchMode.First, state.NpcNameMatchByScan);
+    }
+
+    [Fact] // A replacement with no mode must clear the previous one, not keep it.
+    public void ReplaceScanAtomically_WithoutAMode_ClearsThePreviousMode()
+    {
+        var state = new OrganizerState();
+        state.ReplaceScanAtomically([], new HashSet<string>(), npcNameMatch: NpcNameMatchMode.First);
+
+        state.ReplaceScanAtomically([], new HashSet<string>());
+
+        Assert.Null(state.NpcNameMatchByScan);
     }
 }

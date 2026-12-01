@@ -543,7 +543,9 @@ public sealed class Plugin : IDalamudPlugin
             // The Weapon Job split, read here on the framework thread: on, the scan classifies weapon-only mods as
             // Weapon and looks up their job; off, classification is what it always was.
             classifyWeapons: SortSelectionFactory.WeaponJobSplitFor(Config),
-            itemJobLookup: ItemJobLookup));
+            itemJobLookup: ItemJobLookup,
+            // The NPC title mode, read here on the framework thread and published with the rows.
+            npcNameMatch: Config.NpcNameMatchEffective));
     }
 
     /// <summary>

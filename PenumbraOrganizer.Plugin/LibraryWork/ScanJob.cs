@@ -18,6 +18,7 @@ public sealed class ScanJob : ILibraryWorkJob<ScanSeed, OrganizerModRow>
     private readonly IReadOnlySet<string> _knownHeliosphereIdentifiers;
     private readonly bool _classifyWeapons;
     private readonly IItemJobLookup? _itemJobLookup;
+    private readonly NpcNameMatchMode _npcNameMatch;
     private ScanProcessor? _processor;
 
     /// <param name="knownHeliosphereIdentifiers">
@@ -30,7 +31,8 @@ public sealed class ScanJob : ILibraryWorkJob<ScanSeed, OrganizerModRow>
         bool useScrapedNpcNameList,
         IReadOnlySet<string>? knownHeliosphereIdentifiers = null,
         bool classifyWeapons = false,
-        IItemJobLookup? itemJobLookup = null)
+        IItemJobLookup? itemJobLookup = null,
+        NpcNameMatchMode npcNameMatch = NpcNameMatchMode.AfterContent)
     {
         _plugin = plugin;
         _configDirectory = configDirectory;
@@ -38,6 +40,7 @@ public sealed class ScanJob : ILibraryWorkJob<ScanSeed, OrganizerModRow>
         _knownHeliosphereIdentifiers = knownHeliosphereIdentifiers ?? new HashSet<string>(StringComparer.Ordinal);
         _classifyWeapons = classifyWeapons;
         _itemJobLookup = itemJobLookup;
+        _npcNameMatch = npcNameMatch;
     }
 
     public string DisplayName => "Scan";
@@ -62,7 +65,7 @@ public sealed class ScanJob : ILibraryWorkJob<ScanSeed, OrganizerModRow>
 
         _processor = new ScanProcessor(
             _configDirectory, _useScrapedNpcNameList, _knownHeliosphereIdentifiers, _classifyWeapons,
-            _classifyWeapons ? _itemJobLookup : null);
+            _classifyWeapons ? _itemJobLookup : null, _npcNameMatch);
         return new LibraryWorkBatch<ScanSeed, OrganizerModRow>(seeds, _processor);
     }
 
@@ -75,7 +78,7 @@ public sealed class ScanJob : ILibraryWorkJob<ScanSeed, OrganizerModRow>
         // Anything above this line that throws leaves the previous scan completely intact.
         _plugin.OrganizerState.ReplaceScanAtomically(
             results, _plugin.Config.ProtectedModIdentifiers, _plugin.Config.FolderProtectionRules,
-            _processor?.BodyLabels, _processor?.ClassifiesWeapons);
+            _processor?.BodyLabels, _processor?.ClassifiesWeapons, _processor?.NpcNameMatch);
 
         // POST-COMMIT. The new data is already live, so a failure here is a warning, never a failed
         // run - reporting Failed would tell the UI to say nothing was published when it was.

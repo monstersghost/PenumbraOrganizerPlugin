@@ -455,4 +455,57 @@ public class ScanProcessorTests
             dir.Delete(recursive: true);
         }
     }
+
+    private static ScanProcessor NewProcessor(NpcNameMatchMode mode)
+    {
+        var processor = new ScanProcessor(
+            Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString()),
+            useScrapedNpcNameList: false,
+            npcNameMatch: mode);
+        processor.Prepare(CancellationToken.None);
+        return processor;
+    }
+
+    [Fact] // "Zenos" is in the bundled NPC list. Gear key + matching title: the mode decides.
+    public void NpcNameMatch_GearKeyWithMatchingTitle_FollowsTheMode()
+    {
+        var missing = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+
+        var first = NewProcessor(NpcNameMatchMode.First)
+            .Process(Seed(missing, name: "Zenos Glam", changedItemKeys: "Ala Mhigan Gown"), CancellationToken.None);
+        var after = NewProcessor(NpcNameMatchMode.AfterContent)
+            .Process(Seed(missing, name: "Zenos Glam", changedItemKeys: "Ala Mhigan Gown"), CancellationToken.None);
+
+        Assert.Equal(ModCategory.NPC, first!.Category);
+        Assert.Equal(ModCategory.Gear, after!.Category);
+    }
+
+    [Fact]
+    public void NpcNameMatch_KeylessMatchingTitleUnderOff_IsUnknown()
+    {
+        var missing = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+
+        var off = NewProcessor(NpcNameMatchMode.Off).Process(Seed(missing, name: "Zenos Redesign"), CancellationToken.None);
+
+        // The row model stores Unknown as a null category (ModCategory?).
+        Assert.NotNull(off);
+        Assert.Null(off!.Category);
+    }
+
+    [Fact] // No mode passed: the processor uses AfterContent, so content beats the title.
+    public void NpcNameMatch_DefaultProcessorIsAfterContent()
+    {
+        var missing = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+
+        var row = NewProcessor().Process(
+            Seed(missing, name: "Zenos Glam", changedItemKeys: "Ala Mhigan Gown"), CancellationToken.None);
+
+        Assert.Equal(ModCategory.Gear, row!.Category);
+    }
+
+    [Fact]
+    public void NpcNameMatch_IsPublishedWithTheProcessor()
+    {
+        Assert.Equal(NpcNameMatchMode.Off, NewProcessor(NpcNameMatchMode.Off).NpcNameMatch);
+    }
 }

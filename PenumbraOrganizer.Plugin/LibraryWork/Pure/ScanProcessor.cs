@@ -50,13 +50,15 @@ public sealed class ScanProcessor : ILibraryWorkProcessor<ScanSeed, OrganizerMod
         bool useScrapedNpcNameList,
         IReadOnlySet<string>? knownHeliosphereIdentifiers = null,
         bool classifyWeapons = false,
-        IItemJobLookup? itemJobLookup = null)
+        IItemJobLookup? itemJobLookup = null,
+        NpcNameMatchMode npcNameMatch = NpcNameMatchMode.AfterContent)
     {
         _configDirectory = configDirectory;
         _useScrapedNpcNameList = useScrapedNpcNameList;
         _knownHeliosphereIdentifiers = knownHeliosphereIdentifiers ?? new HashSet<string>(StringComparer.Ordinal);
         ClassifiesWeapons = classifyWeapons;
         _itemJobLookup = itemJobLookup;
+        NpcNameMatch = npcNameMatch;
     }
 
     private IItemJobLookup? _itemJobLookup;
@@ -86,6 +88,9 @@ public sealed class ScanProcessor : ILibraryWorkProcessor<ScanSeed, OrganizerMod
 
     /// <summary>Whether this scan classifies weapon-only mods as Weapon. Published with the rows.</summary>
     public bool ClassifiesWeapons { get; }
+
+    /// <summary>How this scan used each mod's title. Published with the rows.</summary>
+    public NpcNameMatchMode NpcNameMatch { get; }
 
     /// <summary> Framework thread reads this after the run completes. </summary>
     public IReadOnlyList<string> Warnings => _warnings;
@@ -119,7 +124,7 @@ public sealed class ScanProcessor : ILibraryWorkProcessor<ScanSeed, OrganizerMod
         ct.ThrowIfCancellationRequested();
 
         var modPath = new DirectoryInfo(item.ModDirectoryPath);
-        var classification = ModTypeClassifier.Classify(item.Name, item.ChangedItemKeys, _npcNameMatcher);
+        var classification = ModTypeClassifier.Classify(item.Name, item.ChangedItemKeys, _npcNameMatcher, NpcNameMatch);
 
         // ONE walk of the mod's config for every row that needs any of it: slots for Gear, hair
         // evidence for Hair, and body evidence for Gear and Body. A Gear mod is read once, not once

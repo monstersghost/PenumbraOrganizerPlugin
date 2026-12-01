@@ -179,6 +179,12 @@ public sealed class OrganizerState
     public bool? WeaponsClassifiedByScan { get; private set; }
 
     /// <summary>
+    /// The NPC name mode of the scan that produced the current rows. Null when the rows did not come from a scan
+    /// that said (a test, an older caller). The Sort tab compares it with the setting to say "Scan again".
+    /// </summary>
+    public NpcNameMatchMode? NpcNameMatchByScan { get; private set; }
+
+    /// <summary>
     /// Whole-state replacement that either fully happens or does not happen at all. Every
     /// replacement collection is built first; the field references are swapped only once all
     /// derivation has succeeded. A background scan publishes through this, so a throw here must
@@ -189,7 +195,8 @@ public sealed class OrganizerState
         IReadOnlySet<string> previouslyProtectedIdentifiers,
         IReadOnlyDictionary<string, bool>? previouslyProtectedFolderRules = null,
         IReadOnlyList<string>? bodyLabels = null,
-        bool? weaponsClassified = null)
+        bool? weaponsClassified = null,
+        NpcNameMatchMode? npcNameMatch = null)
     {
         var replacementProtectedIdentifiers = new HashSet<string>(previouslyProtectedIdentifiers, StringComparer.Ordinal);
         var replacementFolderRules = previouslyProtectedFolderRules is null
@@ -228,6 +235,7 @@ public sealed class OrganizerState
         _knownFolders = replacementKnownFolders;
         BodyLabels = bodyLabels;
         WeaponsClassifiedByScan = weaponsClassified;
+        NpcNameMatchByScan = npcNameMatch;
         StagedBodyPriority = null;
         LastSortSummary = null;
         SortFingerprint = null;
