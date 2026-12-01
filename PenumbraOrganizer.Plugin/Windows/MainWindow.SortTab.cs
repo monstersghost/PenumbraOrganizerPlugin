@@ -55,7 +55,7 @@ public sealed partial class MainWindow
             return;
 
         ImGui.PushTextWrapPos();
-        ImGui.TextColored(PluginTheme.TextMuted, $"Workbook export \"As suggested by Sort\" is off: {reason} Scanning does not bring it back; press Sort (whole library or loose mods only) to turn it on again.");
+        ImGui.TextColored(PluginTheme.TextMuted, $"Workbook export \"As suggested by Sort\" is off: {reason} Scan then sort again to turn it back on.");
         ImGui.PopTextWrapPos();
     }
 
