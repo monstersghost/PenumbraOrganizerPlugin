@@ -49,6 +49,7 @@ Append to `ModTypeClassifierTests` (before the closing brace of the class; the `
 
 ```csharp
     // --- NPC name match order (NpcNameMatchMode) ---
+    // Every assertion compares the WHOLE ClassificationResult (category, sub-category, source), never one field.
 
     private const string ChildKey = "Customization: Elezen Female (Child) Face 201";
     private const string NpcSuffixKey = "Smallclothes (NPC, 9903-1, Body)";
@@ -56,21 +57,32 @@ Append to `ModTypeClassifierTests` (before the closing brace of the class; the `
     private const string FaceKey = "Customization: Miqo'te Female Face 201";
     private const string HairKey = "Customization: Miqo'te Female Hair 115";
     private const string BodyKey = "Customization: Miqo'te Female Tail 3";
+    private const string GearKey = "Didact's Coat (696-1)";
 
-    private static readonly NpcNameMatcher RoseGardenBoss = new([], [], ["Rose Garden"]);
-    private static readonly NpcNameMatcher ZenosNpc = new(["Zenos"], [], []);
+    // "Zenos" is an NPC, "Rathalos" an enemy, "Rose Garden" a boss.
+    private static readonly NpcNameMatcher AllKinds = new(["Zenos"], ["Rathalos"], ["Rose Garden"]);
 
-    private static ClassificationResult After(string name, NpcNameMatcher matcher, params string[] keys) =>
-        ModTypeClassifier.Classify(name, keys, matcher, NpcNameMatchMode.AfterContent);
+    private static ClassificationResult Structural(ModCategory category, string? sub = null) =>
+        new(category, sub, ClassificationSource.Structural);
+
+    private static ClassificationResult ByName(string sub) =>
+        new(ModCategory.NPC, sub, ClassificationSource.NameHeuristic);
+
+    private static ClassificationResult After(string name, params string[] keys) =>
+        ModTypeClassifier.Classify(name, keys, AllKinds, NpcNameMatchMode.AfterContent);
 
     [Fact] // The reported bug: a gear mod titled like a boss must stay Gear.
     public void AfterContent_GearBeatsTheName()
     {
-        var result = After("[Prise] Rose Garden", RoseGardenBoss, "Didact's Coat (696-1)");
+        Assert.Equal(Structural(ModCategory.Gear), After("[Prise] Rose Garden", GearKey));
+    }
 
-        Assert.Equal(ModCategory.Gear, result.Category);
-        Assert.Null(result.SubCategory);
-        Assert.Equal(ClassificationSource.Structural, result.Source);
+    [Fact] // Pins the optional argument's default: a caller that passes no mode gets AfterContent.
+    public void DefaultMode_ContentBeatsTheName()
+    {
+        var result = ModTypeClassifier.Classify("[Prise] Rose Garden", [GearKey], AllKinds);
+
+        Assert.Equal(Structural(ModCategory.Gear), result);
     }
 
     [Theory]
@@ -79,144 +91,127 @@ Append to `ModTypeClassifierTests` (before the closing brace of the class; the `
     [InlineData(BodyKey, ModCategory.Body)]
     public void AfterContent_FaceHairBodyBeatTheName(string key, ModCategory expected)
     {
-        var result = After("Zenos Redesign", ZenosNpc, key);
-
-        Assert.Equal(expected, result.Category);
-        Assert.Equal(ClassificationSource.Structural, result.Source);
+        Assert.Equal(Structural(expected), After("Zenos Redesign", key));
     }
 
     [Fact]
     public void AfterContent_SmallclothesPlaceholderStaysBody()
     {
-        var result = After("Titania Smallclothes Replacer", new NpcNameMatcher([], [], ["Titania"]), "Smallclothes");
+        var matcher = new NpcNameMatcher([], [], ["Titania"]);
 
-        Assert.Equal(ModCategory.Body, result.Category);
-        Assert.Equal(ClassificationSource.Structural, result.Source);
+        var result = ModTypeClassifier.Classify(
+            "Titania Smallclothes Replacer", ["Smallclothes"], matcher, NpcNameMatchMode.AfterContent);
+
+        Assert.Equal(Structural(ModCategory.Body), result);
+    }
+
+    [Theory] // Every strong structural result beats the title and equals the result for a non-matching title.
+    [InlineData("Archon Throne (Mount)")]
+    [InlineData("Animation")]
+    [InlineData("Housing")]
+    [InlineData("Sound")]
+    public void AfterContent_StrongStructuralResultsBeatTheName(string key)
+    {
+        var withTitle = After("Zenos Thing", key);
+        var withoutTitle = After("Unrelated Title", key);
+
+        Assert.Equal(withoutTitle, withTitle);
+        Assert.NotEqual(ModCategory.NPC, withTitle.Category);
+    }
+
+    [Fact]
+    public void AfterContent_MinionBeatsTheName()
+    {
+        var keys = new[] { "Blue-footed Booby (Battle NPC)", "Blue-footed Booby (Companion)" };
+
+        Assert.Equal(Structural(ModCategory.Minion), After("Zenos Booby", keys));
     }
 
     [Fact] // Face wins over Skin inside the customization pass, so the name is never asked.
     public void AfterContent_SkinPlusFace_IsFace()
     {
-        var result = After("Zenos Redesign", ZenosNpc, SkinKey, FaceKey);
-
-        Assert.Equal(ModCategory.Face, result.Category);
+        Assert.Equal(Structural(ModCategory.Face), After("Zenos Redesign", SkinKey, FaceKey));
     }
 
     [Fact] // Skin-only is the weakest evidence: a matching title wins.
     public void AfterContent_SkinOnlyWithMatchingTitle_IsNpcByName()
     {
-        var result = After("Zenos Skin", ZenosNpc, SkinKey);
-
-        Assert.Equal(ModCategory.NPC, result.Category);
-        Assert.Equal("NPCs", result.SubCategory);
-        Assert.Equal(ClassificationSource.NameHeuristic, result.Source);
+        Assert.Equal(ByName("NPCs"), After("Zenos Skin", SkinKey));
     }
 
     [Fact] // A title miss keeps the structural Skin result (not Unknown).
     public void AfterContent_SkinOnlyWithNoMatch_StaysSkin()
     {
-        var result = After("akako skin", ZenosNpc, SkinKey);
-
-        Assert.Equal(ModCategory.Skin, result.Category);
-        Assert.Equal(ClassificationSource.Structural, result.Source);
+        Assert.Equal(Structural(ModCategory.Skin), After("akako skin", SkinKey));
     }
 
-    [Theory]
+    [Theory] // No usable evidence plus a matching title: NPC by name. The same evidence with a miss stays Unknown.
     [InlineData("Icon: 42992")]
     [InlineData("Customization: Unknown")]
-    public void AfterContent_UnknownEvidenceWithMatchingTitle_IsNpcByName(string key)
+    public void AfterContent_UnknownEvidence_HitIsNpcAndMissStaysUnknown(string key)
     {
-        var result = After("Zenos Portrait", ZenosNpc, key);
-
-        Assert.Equal(ModCategory.NPC, result.Category);
-        Assert.Equal(ClassificationSource.NameHeuristic, result.Source);
+        Assert.Equal(ByName("NPCs"), After("Zenos Portrait", key));
+        Assert.Equal(ClassificationResult.Unknown, After("Unrelated Title", key));
     }
 
     [Fact]
-    public void AfterContent_SkinPlusIconWithMatchingTitle_IsNpcByName()
+    public void AfterContent_SkinPlusIcon_HitIsNpcAndMissStaysSkin()
     {
-        var result = After("Zenos Skin", ZenosNpc, SkinKey, "Icon: 42992");
-
-        Assert.Equal(ModCategory.NPC, result.Category);
-        Assert.Equal(ClassificationSource.NameHeuristic, result.Source);
+        Assert.Equal(ByName("NPCs"), After("Zenos Skin", SkinKey, "Icon: 42992"));
+        Assert.Equal(Structural(ModCategory.Skin), After("Unrelated Title", SkinKey, "Icon: 42992"));
     }
 
     [Fact]
-    public void AfterContent_KeylessWithMatchingTitle_IsNpcByName()
+    public void AfterContent_Keyless_HitIsNpcAndMissIsUnknown()
     {
-        var result = After("Zenos Portrait", ZenosNpc);
-
-        Assert.Equal(ModCategory.NPC, result.Category);
-        Assert.Equal("NPCs", result.SubCategory);
-        Assert.Equal(ClassificationSource.NameHeuristic, result.Source);
-    }
-
-    [Fact]
-    public void AfterContent_KeylessWithNoMatch_IsUnknown()
-    {
-        Assert.Equal(ClassificationResult.Unknown, After("higanbana [bibo]", ZenosNpc));
-    }
-
-    [Theory] // Both structural NPC routes: the name only refines the sub-category; the source stays Structural.
-    [InlineData(NpcSuffixKey)]
-    [InlineData(ChildKey)]
-    public void AfterContent_StructuralNpc_TitleHitFillsTheSubCategory(string key)
-    {
-        var result = After("Rose Garden Redo", RoseGardenBoss, key);
-
-        Assert.Equal(ModCategory.NPC, result.Category);
-        Assert.Equal("Bosses", result.SubCategory);
-        Assert.Equal(ClassificationSource.Structural, result.Source);
-    }
-
-    [Theory]
-    [InlineData(NpcSuffixKey)]
-    [InlineData(ChildKey)]
-    public void AfterContent_StructuralNpc_TitleMissLeavesTheSubCategoryNull(string key)
-    {
-        var result = After("Unrelated Title", RoseGardenBoss, key);
-
-        Assert.Equal(ModCategory.NPC, result.Category);
-        Assert.Null(result.SubCategory);
-        Assert.Equal(ClassificationSource.Structural, result.Source);
+        Assert.Equal(ByName("NPCs"), After("Zenos Portrait"));
+        Assert.Equal(ClassificationResult.Unknown, After("higanbana [bibo]"));
     }
 
     [Fact] // Gear already won the structural pass, so the NPC-suffix key and the title cannot take it.
     public void AfterContent_GearPlusNpcSuffix_StaysGear()
     {
-        var result = After("Rose Garden Redo", RoseGardenBoss, "Didact's Coat (696-1)", NpcSuffixKey);
-
-        Assert.Equal(ModCategory.Gear, result.Category);
-        Assert.Null(result.SubCategory);
-        Assert.Equal(ClassificationSource.Structural, result.Source);
+        Assert.Equal(Structural(ModCategory.Gear), After("Rose Garden Redo", GearKey, NpcSuffixKey));
     }
 
-    [Theory] // Off: names never classify and never refine. Assert all three fields.
-    [InlineData(NpcSuffixKey)]
-    [InlineData(ChildKey)]
-    public void Off_StructuralNpcWithBossTitle_HasNoSubCategory(string key)
+    // The structural NPC matrix of the spec: 2 routes x 4 titles (NPC, enemy, boss, miss) x 3 modes.
+    public static IEnumerable<object[]> StructuralNpcMatrix()
     {
-        var result = ModTypeClassifier.Classify("Rose Garden Redo", [key], RoseGardenBoss, NpcNameMatchMode.Off);
-
-        Assert.Equal(ModCategory.NPC, result.Category);
-        Assert.Null(result.SubCategory);
-        Assert.Equal(ClassificationSource.Structural, result.Source);
+        foreach (var key in new[] { NpcSuffixKey, ChildKey })
+        foreach (var (title, sub) in new (string, string?)[]
+                 { ("Zenos Redo", "NPCs"), ("Rathalos Redo", "Enemies"), ("Rose Garden Redo", "Bosses"), ("Unrelated Title", null) })
+        foreach (var mode in Enum.GetValues<NpcNameMatchMode>())
+        {
+            var expected = mode switch
+            {
+                NpcNameMatchMode.First when sub is not null => new ClassificationResult(ModCategory.NPC, sub, ClassificationSource.NameHeuristic),
+                NpcNameMatchMode.AfterContent => new ClassificationResult(ModCategory.NPC, sub, ClassificationSource.Structural),
+                _ => new ClassificationResult(ModCategory.NPC, null, ClassificationSource.Structural),
+            };
+            yield return [key, title, mode, expected];
+        }
     }
 
-    [Fact]
+    [Theory]
+    [MemberData(nameof(StructuralNpcMatrix))]
+    public void StructuralNpc_FollowsTheSpecMatrix(
+        string key, string title, NpcNameMatchMode mode, ClassificationResult expected)
+    {
+        Assert.Equal(expected, ModTypeClassifier.Classify(title, [key], AllKinds, mode));
+    }
+
+    [Fact] // Off: names never classify, so Skin-only and keyless stay as their evidence says.
     public void Off_SkinOnlyWithBossTitle_IsSkin()
     {
-        var result = ModTypeClassifier.Classify("Rose Garden Skin", [SkinKey], RoseGardenBoss, NpcNameMatchMode.Off);
+        var result = ModTypeClassifier.Classify("Rose Garden Skin", [SkinKey], AllKinds, NpcNameMatchMode.Off);
 
-        Assert.Equal(ModCategory.Skin, result.Category);
-        Assert.Null(result.SubCategory);
-        Assert.Equal(ClassificationSource.Structural, result.Source);
+        Assert.Equal(Structural(ModCategory.Skin), result);
     }
 
     [Fact]
     public void Off_KeylessWithBossTitle_IsUnknown()
     {
-        var result = ModTypeClassifier.Classify("Rose Garden Portrait", [], RoseGardenBoss, NpcNameMatchMode.Off);
+        var result = ModTypeClassifier.Classify("Rose Garden Portrait", [], AllKinds, NpcNameMatchMode.Off);
 
         Assert.Equal(ClassificationResult.Unknown, result);
     }
@@ -224,12 +219,9 @@ Append to `ModTypeClassifierTests` (before the closing brace of the class; the `
     [Fact] // First is today's behavior: the name beats Gear.
     public void First_NameBeatsGear()
     {
-        var result = ModTypeClassifier.Classify(
-            "[Prise] Rose Garden", ["Didact's Coat (696-1)"], RoseGardenBoss, NpcNameMatchMode.First);
+        var result = ModTypeClassifier.Classify("[Prise] Rose Garden", [GearKey], AllKinds, NpcNameMatchMode.First);
 
-        Assert.Equal(ModCategory.NPC, result.Category);
-        Assert.Equal("Bosses", result.SubCategory);
-        Assert.Equal(ClassificationSource.NameHeuristic, result.Source);
+        Assert.Equal(ByName("Bosses"), result);
     }
 ```
 
@@ -321,18 +313,137 @@ Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 
 ---
 
-### Task 2: Carry the mode through the scan
+### Task 2: Persist the setting (fresh, upgrade, round-trip, invalid values)
+
+**Files:**
+- Modify: `PenumbraOrganizer.Plugin/Configuration.cs` (property near `GearMultiBody`; `CreateFresh` line ~221)
+- Test: `PenumbraOrganizer.Plugin.Tests/ConfigurationTests.cs`
+
+**Interfaces:**
+- Produces: `Configuration.NpcNameMatch` (`NpcNameMatchMode`, initializer `AfterContent`) and the unsaved `Configuration.NpcNameMatchEffective` (the saved value, or `AfterContent` when it is not a defined enum value). Everything that READS the setting (the scan, the combo, the hint) uses the effective value.
+
+- [ ] **Step 1: Write the failing tests**
+
+Check how `ConfigurationTests.cs` serializes (it round-trips with Newtonsoft; copy the helper it already uses for "save and reload", for example a `RoundTrip(Configuration)` method). Add:
+
+```csharp
+    [Fact]
+    public void NpcNameMatch_FreshInstallDefaultsToAfterContent()
+    {
+        Assert.Equal(NpcNameMatchMode.AfterContent, Configuration.CreateFresh().NpcNameMatch);
+    }
+
+    [Fact] // An older saved config has no such property: the initializer supplies the default.
+    public void NpcNameMatch_ConfigWithoutThePropertyLoadsAsAfterContent()
+    {
+        var loaded = Newtonsoft.Json.JsonConvert.DeserializeObject<Configuration>("{\"Version\":3}")!;
+
+        Assert.Equal(NpcNameMatchMode.AfterContent, loaded.NpcNameMatch);
+    }
+
+    [Fact] // A saved value that is not a defined mode (hand-edited or from a future build) reads as the default.
+    public void NpcNameMatchEffective_UndefinedValueReadsAsAfterContent()
+    {
+        var config = new Configuration { NpcNameMatch = (NpcNameMatchMode)99 };
+
+        Assert.Equal(NpcNameMatchMode.AfterContent, config.NpcNameMatchEffective);
+    }
+
+    [Theory]
+    [InlineData(NpcNameMatchMode.First)]
+    [InlineData(NpcNameMatchMode.Off)]
+    [InlineData(NpcNameMatchMode.AfterContent)]
+    public void NpcNameMatchEffective_DefinedValuesAreUnchanged(NpcNameMatchMode mode)
+    {
+        Assert.Equal(mode, new Configuration { NpcNameMatch = mode }.NpcNameMatchEffective);
+    }
+
+    [Theory]
+    [InlineData(NpcNameMatchMode.First)]
+    [InlineData(NpcNameMatchMode.Off)]
+    [InlineData(NpcNameMatchMode.AfterContent)]
+    public void NpcNameMatch_SurvivesSaveAndReload(NpcNameMatchMode mode)
+    {
+        var saved = new Configuration { NpcNameMatch = mode };
+
+        var json = Newtonsoft.Json.JsonConvert.SerializeObject(saved);
+        var loaded = Newtonsoft.Json.JsonConvert.DeserializeObject<Configuration>(json)!;
+
+        Assert.Equal(mode, loaded.NpcNameMatch);
+    }
+```
+
+If `Configuration` has a required `Version` JSON shape different from `{"Version":3}`, use `"{}"`. Add `using PenumbraOrganizer.Plugin.Organizer.Classification;` if absent.
+
+- [ ] **Step 2: Run to verify failure**
+
+Run: `dotnet test --nologo -v q --filter "FullyQualifiedName~ConfigurationTests"`
+Expected: build FAIL (`NpcNameMatch` and `NpcNameMatchEffective` missing).
+
+- [ ] **Step 3: Implement the property**
+
+In `Configuration.cs`, next to `GearMultiBody` (the line after `BodyPriority`):
+
+```csharp
+    /// <summary>
+    /// How a mod's title is used to classify it as an NPC. Read when a scan starts and published with the rows, so a
+    /// change needs a rescan. The initializer is the default for a fresh install AND for an older saved config that
+    /// lacks the property; the plain default is <see cref="PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode.AfterContent"/>.
+    /// </summary>
+    public PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode NpcNameMatch { get; set; }
+        = PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode.AfterContent;
+```
+
+Add the effective accessor right below it (not serialized, same attribute pair as `CategoryLayoutsVersion`):
+
+```csharp
+    /// <summary>The setting every reader uses: the saved value, or AfterContent when it is not a defined mode.</summary>
+    [Newtonsoft.Json.JsonIgnore]
+    [System.Text.Json.Serialization.JsonIgnore]
+    public PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode NpcNameMatchEffective =>
+        Enum.IsDefined(NpcNameMatch)
+            ? NpcNameMatch
+            : PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode.AfterContent;
+```
+
+And make `CreateFresh()` set the fresh-install default explicitly (separate from the missing-property default):
+
+```csharp
+        var config = new Configuration
+        {
+            CategoryLayouts = [],
+            RaceSplitEnabled = false,
+            NpcNameMatch = PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode.AfterContent,
+        };
+```
+
+- [ ] **Step 4: Run to verify pass**
+
+Run: `dotnet test --nologo -v q --filter "FullyQualifiedName~ConfigurationTests"`
+Expected: PASS.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add PenumbraOrganizer.Plugin/Configuration.cs PenumbraOrganizer.Plugin.Tests/ConfigurationTests.cs
+git commit -m "feat: Configuration.NpcNameMatch, default AfterContent for fresh and older configs
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+```
+
+---
+
+### Task 3: Carry the mode through the scan
 
 **Files:**
 - Modify: `PenumbraOrganizer.Plugin/LibraryWork/Pure/ScanProcessor.cs:48-60,87-88,122`
 - Modify: `PenumbraOrganizer.Plugin/LibraryWork/ScanJob.cs:19-39,63-65,76-78`
 - Modify: `PenumbraOrganizer.Plugin/Organizer/OrganizerState.cs:179-192,230`
 - Modify: `PenumbraOrganizer.Plugin/Plugin.cs:540-546`
-- Modify: `PenumbraOrganizer.Plugin/Configuration.cs` (new property, see Task 3; here only the use)
 - Test: `PenumbraOrganizer.Plugin.Tests/LibraryWork/ScanProcessorTests.cs`, `PenumbraOrganizer.Plugin.Tests/Organizer/OrganizerStateTests.cs`
 
 **Interfaces:**
-- Consumes: `NpcNameMatchMode`, `ModTypeClassifier.Classify(..., NpcNameMatchMode)`.
+- Consumes: `NpcNameMatchMode`, `ModTypeClassifier.Classify(..., NpcNameMatchMode)`, `Configuration.NpcNameMatchEffective` (Task 2).
 - Produces: `ScanProcessor` ctor gains a last optional parameter `NpcNameMatchMode npcNameMatch = NpcNameMatchMode.AfterContent`; property `public NpcNameMatchMode NpcNameMatch { get; }`.
 - Produces: `ScanJob` ctor gains optional `NpcNameMatchMode npcNameMatch = NpcNameMatchMode.AfterContent` (after `itemJobLookup`).
 - Produces: `OrganizerState.NpcNameMatchByScan` (`NpcNameMatchMode?`, null = rows not from a scan that said) and `ReplaceScanAtomically(..., bool? weaponsClassified = null, NpcNameMatchMode? npcNameMatch = null)`.
@@ -373,7 +484,20 @@ Append to `ScanProcessorTests` (the class already has `NewProcessor` and `Seed`;
 
         var off = NewProcessor(NpcNameMatchMode.Off).Process(Seed(missing, name: "Zenos Redesign"), CancellationToken.None);
 
-        Assert.NotEqual(ModCategory.NPC, off!.Category);
+        // The row model stores Unknown as a null category (ModCategory?).
+        Assert.NotNull(off);
+        Assert.Null(off!.Category);
+    }
+
+    [Fact] // No mode passed: the processor uses AfterContent, so content beats the title.
+    public void NpcNameMatch_DefaultProcessorIsAfterContent()
+    {
+        var missing = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+
+        var row = NewProcessor().Process(
+            Seed(missing, name: "Zenos Glam", changedItemKeys: "Ala Mhigan Gown"), CancellationToken.None);
+
+        Assert.Equal(ModCategory.Gear, row!.Category);
     }
 
     [Fact]
@@ -383,9 +507,7 @@ Append to `ScanProcessorTests` (the class already has `NewProcessor` and `Seed`;
     }
 ```
 
-Add `using PenumbraOrganizer.Plugin.Organizer.Classification;` at the top of that file if absent. (The `Off` keyless row's `Category` is null/Unknown; `Assert.NotEqual(ModCategory.NPC, ...)` compares the nullable `ModCategory?` — if the compiler complains, use `Assert.False(off!.Category == ModCategory.NPC)`.)
-
-Append to `OrganizerStateTests` (use the file's existing helper for building rows; if it has none, construct `new OrganizerModRow { Identifier = "a", Name = "A", Author = "x", CurrentPath = "A", ProposedPath = "A" }`):
+Add `using PenumbraOrganizer.Plugin.Organizer.Classification;` at the top of that file if absent. Append to `OrganizerStateTests` (use the file's existing helper for building rows; if it has none, construct `new OrganizerModRow { Identifier = "a", Name = "A", Author = "x", CurrentPath = "A", ProposedPath = "A" }`):
 
 ```csharp
     [Fact]
@@ -399,10 +521,11 @@ Append to `OrganizerStateTests` (use the file's existing helper for building row
         Assert.Equal(NpcNameMatchMode.First, state.NpcNameMatchByScan);
     }
 
-    [Fact]
-    public void ReplaceScanAtomically_WithoutAMode_RecordsNone()
+    [Fact] // A replacement with no mode must clear the previous one, not keep it.
+    public void ReplaceScanAtomically_WithoutAMode_ClearsThePreviousMode()
     {
         var state = new OrganizerState();
+        state.ReplaceScanAtomically([], new HashSet<string>(), npcNameMatch: NpcNameMatchMode.First);
 
         state.ReplaceScanAtomically([], new HashSet<string>());
 
@@ -491,10 +614,10 @@ Add `using PenumbraOrganizer.Plugin.Organizer.Classification;` if absent.
 ```csharp
             itemJobLookup: ItemJobLookup,
             // The NPC title mode, read here on the framework thread and published with the rows.
-            npcNameMatch: Config.NpcNameMatch));
+            npcNameMatch: Config.NpcNameMatchEffective));
 ```
 
-(Remove the closing `));` from the old `itemJobLookup: ItemJobLookup));` line.) `Config.NpcNameMatch` is added in Task 3; to keep this task building, add that property now (see Task 3 Step 3, the property only).
+(Remove the closing `));` from the old `itemJobLookup: ItemJobLookup));` line.) Use `Config.NpcNameMatchEffective` (added in Task 2) so an undefined saved value cannot reach the classifier.
 
 - [ ] **Step 4: Run to verify pass**
 
@@ -506,88 +629,6 @@ Expected: PASS (the purity test confirms `ScanProcessor` still references no Dal
 ```bash
 git add PenumbraOrganizer.Plugin PenumbraOrganizer.Plugin.Tests
 git commit -m "feat: scan carries the NPC name mode and publishes it with the rows
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
-```
-
----
-
-### Task 3: Persist the setting (fresh, upgrade, round-trip)
-
-**Files:**
-- Modify: `PenumbraOrganizer.Plugin/Configuration.cs` (property near `GearMultiBody`; `CreateFresh` line ~221)
-- Test: `PenumbraOrganizer.Plugin.Tests/ConfigurationTests.cs`
-
-**Interfaces:**
-- Produces: `Configuration.NpcNameMatch` (`NpcNameMatchMode`, initializer `AfterContent`).
-
-- [ ] **Step 1: Write the failing tests**
-
-Check how `ConfigurationTests.cs` serializes (it round-trips with Newtonsoft; copy the helper it already uses for "save and reload", for example a `RoundTrip(Configuration)` method). Add:
-
-```csharp
-    [Fact]
-    public void NpcNameMatch_FreshInstallDefaultsToAfterContent()
-    {
-        Assert.Equal(NpcNameMatchMode.AfterContent, Configuration.CreateFresh().NpcNameMatch);
-    }
-
-    [Fact] // An older saved config has no such property: the initializer supplies the default.
-    public void NpcNameMatch_ConfigWithoutThePropertyLoadsAsAfterContent()
-    {
-        var loaded = Newtonsoft.Json.JsonConvert.DeserializeObject<Configuration>("{\"Version\":3}")!;
-
-        Assert.Equal(NpcNameMatchMode.AfterContent, loaded.NpcNameMatch);
-    }
-
-    [Theory]
-    [InlineData(NpcNameMatchMode.First)]
-    [InlineData(NpcNameMatchMode.Off)]
-    [InlineData(NpcNameMatchMode.AfterContent)]
-    public void NpcNameMatch_SurvivesSaveAndReload(NpcNameMatchMode mode)
-    {
-        var saved = new Configuration { NpcNameMatch = mode };
-
-        var json = Newtonsoft.Json.JsonConvert.SerializeObject(saved);
-        var loaded = Newtonsoft.Json.JsonConvert.DeserializeObject<Configuration>(json)!;
-
-        Assert.Equal(mode, loaded.NpcNameMatch);
-    }
-```
-
-If `Configuration` has a required `Version` JSON shape different from `{"Version":3}`, use `"{}"`. Add `using PenumbraOrganizer.Plugin.Organizer.Classification;` if absent.
-
-- [ ] **Step 2: Run to verify failure**
-
-Run: `dotnet test --nologo -v q --filter "FullyQualifiedName~ConfigurationTests"`
-Expected: build FAIL (`NpcNameMatch` missing) — unless Task 2 already added the property; then the tests PASS immediately, which is fine (the property from Task 2 is the implementation).
-
-- [ ] **Step 3: Implement the property**
-
-In `Configuration.cs`, next to `GearMultiBody` (the line after `BodyPriority`):
-
-```csharp
-    /// <summary>
-    /// How a mod's title is used to classify it as an NPC. Read when a scan starts and published with the rows, so a
-    /// change needs a rescan. The initializer is the default for a fresh install AND for an older saved config that
-    /// lacks the property; the plain default is <see cref="PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode.AfterContent"/>.
-    /// </summary>
-    public PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode NpcNameMatch { get; set; }
-        = PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode.AfterContent;
-```
-
-`CreateFresh()` builds `new Configuration { ... }`, which already takes the initializer; no change needed there (the test pins it).
-
-- [ ] **Step 4: Run to verify pass**
-
-Run: `dotnet test --nologo -v q --filter "FullyQualifiedName~ConfigurationTests"`
-Expected: PASS.
-
-- [ ] **Step 5: Commit**
-
-```bash
-git add PenumbraOrganizer.Plugin/Configuration.cs PenumbraOrganizer.Plugin.Tests/ConfigurationTests.cs
-git commit -m "feat: Configuration.NpcNameMatch, default AfterContent for fresh and older configs
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
@@ -656,20 +697,6 @@ public class NpcNameRescanNoteTests
         Assert.Null(CategoryLayoutEditor.NpcNameRescanNote(
             NpcNameMatchMode.AfterContent, state.HasScanned, state.NpcNameMatchByScan));
     }
-
-    [Fact] // The scan builds the replacement first: a scan that throws before the commit keeps rows AND mode together.
-    public void AScanThatFailsBeforeTheCommit_KeepsThePreviousRowsAndMode()
-    {
-        var state = new OrganizerState();
-        state.ReplaceScanAtomically([Row("a")], new HashSet<string>(), npcNameMatch: NpcNameMatchMode.First);
-        var bad = new OrganizerModRow[] { Row("dup"), null! };
-
-        Assert.ThrowsAny<Exception>(() =>
-            state.ReplaceScanAtomically(bad, new HashSet<string>(), npcNameMatch: NpcNameMatchMode.Off));
-
-        Assert.Equal(NpcNameMatchMode.First, state.NpcNameMatchByScan);
-        Assert.Contains(state.Mods, m => m.Identifier == "a");
-    }
 }
 ```
 
@@ -699,8 +726,6 @@ And a processor-level check that the rows a real rescan publishes are Gear for a
     }
 ```
 
-(If `ReplaceScanAtomically` does not throw on a null row in your build, `AScanThatFailsBeforeTheCommit...` must use another pre-commit failure: build the failing input with two rows whose `CurrentPath` is `null`, because `GetVirtualParent` is called before the commit. If neither throws, delete that one test and keep the rest; the build-then-swap is the existing, separately tested guarantee.)
-
 - [ ] **Step 2: Run to verify failure**
 
 Run: `dotnet test --nologo -v q --filter "FullyQualifiedName~NpcNameRescanNoteTests|FullyQualifiedName~ARescanUnderAfterContent"`
@@ -721,9 +746,9 @@ In `CategoryLayoutEditor.cs`, below `WeaponRescanNote`:
     /// show nothing: there is nothing to compare.
     /// </summary>
     public static string? NpcNameRescanNote(
-        PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode selected, bool hasRows,
+        PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode selected, bool hasScanned,
         PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode? scannedWith) =>
-        hasRows && scannedWith is { } scanned && scanned != selected ? NpcNameRescanHint : null;
+        hasScanned && scannedWith is { } scanned && scanned != selected ? NpcNameRescanHint : null;
 ```
 
 - [ ] **Step 4: Run to verify pass**
@@ -751,12 +776,21 @@ and add the method to the same partial class (after `DrawCategoryPanels`), with 
         (PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode.Off, "Never by name"),
     ];
 
+    // Drawn on both Sort screens: the rows are stale on either one after a mode change, so the hint must not depend on
+    // which screen is showing.
+    private static void DrawNpcNameRescanHint(OrganizerState state, Configuration config)
+    {
+        if (CategoryLayoutEditor.NpcNameRescanNote(
+                config.NpcNameMatchEffective, state.HasScanned, state.NpcNameMatchByScan) is { } rescan)
+            ImGui.TextDisabled(rescan);
+    }
+
     private void DrawNpcNameMatch(OrganizerState state, Configuration config, Action saveConfig)
     {
         ImGui.Spacing();
         FieldLabel.Draw("NPC name match");
         ImGui.SetNextItemWidth(260);
-        var current = config.NpcNameMatch;
+        var current = config.NpcNameMatchEffective;
         if (ImGui.BeginCombo("##npc-name-match", NpcNameChoices.First(c => c.Mode == current).Label))
         {
             foreach (var (mode, label) in NpcNameChoices)
@@ -770,10 +804,16 @@ and add the method to the same partial class (after `DrawCategoryPanels`), with 
             ImGui.EndCombo();
         }
         Help.Tooltip(HelpTopics.SortNpcNameMatch);
-        ImGui.TextDisabled("A mod's files decide first; the title only helps skin-only, unclear or key-less mods.");
+        ImGui.TextDisabled(current switch
+        {
+            PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode.First =>
+                "A matching NPC title overrides what the mod's files say.",
+            PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode.Off =>
+                "Titles are ignored: only the mod's files decide, and NPC mods get no NPCs/Enemies/Bosses folder.",
+            _ => "Files decide first. The title only classifies skin-only or unclear mods and names the kind of NPC mods.",
+        });
 
-        if (CategoryLayoutEditor.NpcNameRescanNote(config.NpcNameMatch, state.HasScanned, state.NpcNameMatchByScan) is { } rescan)
-            ImGui.TextDisabled(rescan);
+        DrawNpcNameRescanHint(state, config);
     }
 ```
 
@@ -782,7 +822,7 @@ In `HelpTopics.cs` add `public static readonly HelpTopic SortNpcNameMatch = new(
 ```json
     {
       "id": "sort.npc-name-match",
-      "short": "Decides how a mod's title is used to file it as an NPC. After the mod's files (recommended): Face, Hair, Body, Gear and similar files win, and the title only helps mods with skin-only or no clear files. Before: the title wins over everything. Never: titles are ignored. Applies at the next scan."
+      "short": "Decides how a mod's title is used to file it as an NPC. After the mod's files (recommended): Face, Hair, Body, Gear and similar files win, and the title only helps mods with skin-only or no clear files. Before: the title wins over everything. Never: titles are ignored. Titles of mods that are already NPCs by their files only pick the NPCs/Enemies/Bosses folder. Applies at the next scan."
     },
 ```
 
@@ -790,16 +830,20 @@ In `HelpTopics.cs` add `public static readonly HelpTopic SortNpcNameMatch = new(
 
 - [ ] **Step 6: The Recommended line**
 
-At the end of `DrawRecommended` in `SortPanel.Recommended.cs` (outside the `customised > 0` block), add:
+At the end of `DrawRecommended` in `SortPanel.Recommended.cs` (outside the `customised > 0` block), add. `DrawNpcNameRescanHint` is `private static` in the other partial file of `SortPanel` (Step 5), so it is callable here. The non-default note and the rescan hint are independent: either, both or neither can show.
 
 ```csharp
-        if (config.NpcNameMatch != PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode.AfterContent)
+        if (config.NpcNameMatchEffective != PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode.AfterContent)
         {
             ImGui.Spacing();
             ImGui.TextDisabled(
                 "NPC name match is changed in Advanced; Recommended is \"After the mod's files\".");
         }
+
+        DrawNpcNameRescanHint(state, config);
 ```
+
+`DrawRecommended` has no `state` parameter today: add `OrganizerState state` as its first parameter and update its one call site in `SortPanel.cs` (`DrawRecommended(config, saveConfig, gates, strategy)` becomes `DrawRecommended(state, config, saveConfig, gates, strategy)`; the enclosing method already has `state`).
 
 - [ ] **Step 7: Build**
 
@@ -875,6 +919,21 @@ Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 
 - **AfterContent order** (spec "AfterContent order"): Task 1 covers step 1 (structural NPC refine), step 2 (return unchanged: Gear/Face/Hair/Body/placeholder tests), step 3 (Skin/Unknown title try with the original result returned on a miss, including Icon, `Customization: Unknown`, Skin + Icon, keyless).
 - **Structural NPC rows table:** the `AfterContent_StructuralNpc_*` tests (both routes, hit and miss), `First_NameBeatsGear` and the pinned `First` structural-suffix test, `Off_StructuralNpcWithBossTitle_*` (all three fields), `AfterContent_GearPlusNpcSuffix_StaysGear`.
-- **Plumbing:** the mode flows through `ScanProcessor` (Task 2, with the scan-level `First` vs `AfterContent` and `Off` tests), the persistence tests (Task 3: fresh, older config, round-trip), the rescan hint with full-mode comparison, successful rescan, switch-back and failed scan (Task 4), the UI on Advanced + the Recommended line, Help topic, guide and release-note sentence (Tasks 4-5).
+- **Plumbing:** the mode flows through `ScanProcessor` (Task 3, with the scan-level `First` vs `AfterContent` and `Off` tests), the persistence tests (Task 2: fresh, older config, round-trip), the rescan hint with full-mode comparison, successful rescan, switch-back and failed scan (Task 4), the UI on Advanced + the Recommended line, Help topic, guide and release-note sentence (Tasks 4-5).
 - **Not in this plan (per spec):** the reorderable priority list, the static NPC list audit, the PDF.
 - **Known unknowns for the implementer:** the exact `ConfigurationTests` round-trip helper, whether `ReplaceScanAtomically` throws on a null row (a fallback is given), and the JSON shape of a `sort.*` help entry; each is flagged in its step.
+
+## Review log (GPT review of this plan, triaged against the code)
+
+Applied: whole-result assertions (finding 7), the full structural-NPC matrix across all three kinds (8), the Mount/Minion/Animation/Housing/Sound regressions (9), the pinned default argument for `Classify` and `ScanProcessor` (10), config before scan wiring so Task 2's red phase is real (4), `NpcNameMatchEffective` for an undefined saved value (3), explicit `CreateFresh()` assignment (13), the rescan hint on both screens (15), `hasScanned` naming (16), mode-specific description text (17), exact-Unknown processor assertion (6), clearing the previous mode (21), title-miss cases (20).
+
+Rejected, with the reason:
+- **1, 2, 11, 12 (scan lifecycle through `ScanJob`).** `ScanJob` reaches `Plugin.PluginInterface` and the Penumbra IPC, so it cannot be built in a unit test, and `ScanProcessor` must stay Dalamud-free (`LibraryWorkPurityTests`). The mode is captured once, as a constructor argument read in `Plugin.RunScan`, so a mid-scan change cannot affect it by construction. Cancellation never reaches `Publish` (the coordinator publishes only on success). The remaining risk, `Publish` or `RunScan` dropping the argument, is covered by the component tests in Tasks 3-4 plus the in-game check below. The earlier throw-before-commit test is removed because it tested the wrong thing.
+- **5 (compile failures are not a red phase).** A missing type is the normal first red for a new symbol; the behavioral tests then fail on assertions once it compiles.
+- **14 (production loader).** The plugin deserializes with Newtonsoft, which is what the tests use.
+- **18 (type assumptions).** Checked against the code: `ClassificationResult` is a sealed positional record (`with` and `==` work), `OrganizerModRow.Category` is `ModCategory?`, `CategoryLayoutEditor` is public, `Classify` has no call site other than `ScanProcessor`.
+- **19 (library search test).** Library search does not take the mode (`ClassifyKeyFacet`, `MatchedByNpcNameHeuristic`).
+- **22 (root-only release note).** It is a real fix made this session and belongs in these notes.
+- **23 (help JSON placement).** The Help tests catch an invalid file or a missing id.
+
+In-game check after the build (not automatable): scan under First, switch to After the mod's files, confirm the Sort tab says "Scan again", scan, confirm the hint is gone and a gear mod titled like an NPC is Gear.
