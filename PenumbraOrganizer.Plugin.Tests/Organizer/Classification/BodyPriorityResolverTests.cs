@@ -120,4 +120,57 @@ public class BodyPriorityResolverTests
 
         Assert.Equal("Bibo+", BodyPriorityResolver.Resolve(candidates, Order(), nameFirst: true)!.Label);
     }
+
+    private static readonly BodyCandidates TwoInContent = new() { Content = [C("Rue+"), C("Bibo+")] };
+
+    [Fact]
+    public void MultiBody_Priority_IsTodaysBehavior() =>
+        Assert.Equal("Rue+", BodyPriorityResolver.Resolve(TwoInContent, Order("Rue+"))!.Label);
+
+    [Fact]
+    public void MultiBody_Folder_FilesContentWithSeveralBodiesUnderTheSharedLabel()
+    {
+        var r = BodyPriorityResolver.Resolve(TwoInContent, Order("Rue+").WithMultiBody(MultiBodyGear.Folder))!;
+
+        Assert.Equal(BodyPriorityResolver.MultiBodyLabel, r.Label);
+        Assert.Equal(BodyEvidenceTier.Content, r.Tier);
+    }
+
+    [Fact]
+    public void MultiBody_Slot_GivesNoBodySoTheNormalSlotFoldersApply() =>
+        Assert.Null(BodyPriorityResolver.Resolve(TwoInContent, Order("Rue+").WithMultiBody(MultiBodyGear.Slot)));
+
+    [Theory]
+    [InlineData(MultiBodyGear.Folder)]
+    [InlineData(MultiBodyGear.Slot)]
+    public void MultiBody_OneBodyInContentOrNamesOnly_KeepsTheNormalAnswer(MultiBodyGear mode)
+    {
+        var priority = Order("Rue+").WithMultiBody(mode);
+
+        var single = BodyPriorityResolver.Resolve(new BodyCandidates { Content = [C("Rue+")] }, priority);
+        var namesOnly = BodyPriorityResolver.Resolve(
+            new BodyCandidates { Name = [C("Rue+", BodyEvidenceSource.Name), C("Bibo+", BodyEvidenceSource.Name)] },
+            priority);
+
+        Assert.Equal("Rue+", single!.Label);
+        Assert.Equal("Rue+", namesOnly!.Label);
+    }
+
+    [Fact]
+    public void MultiBody_DoesNotApplyToABodyMod_WhoseNameComesFirst()
+    {
+        var priority = Order("Rue+").WithMultiBody(MultiBodyGear.Folder);
+        var candidates = new BodyCandidates { Name = [C("YAB", BodyEvidenceSource.Name)], Content = [C("Rue+"), C("Bibo+")] };
+
+        Assert.Equal("YAB", BodyPriorityResolver.Resolve(candidates, priority, nameFirst: true)!.Label);
+    }
+
+    [Fact]
+    public void MultiBody_ParticipatesInEquality_AndSurvivesReorders()
+    {
+        var folder = Order("Rue+").WithMultiBody(MultiBodyGear.Folder);
+
+        Assert.NotEqual(Order("Rue+"), folder);
+        Assert.Equal(MultiBodyGear.Folder, folder.MoveToTop("TBSE").MoveDown(0).MultiBody);
+    }
 }

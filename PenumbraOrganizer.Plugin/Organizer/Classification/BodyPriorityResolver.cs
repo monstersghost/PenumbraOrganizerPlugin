@@ -13,6 +13,9 @@ public sealed record BodyResolution(string Label, BodyEvidenceTier Tier, BodyEvi
 /// </summary>
 public static class BodyPriorityResolver
 {
+    /// <summary>The folder label for gear whose content names several bodies.</summary>
+    public const string MultiBodyLabel = "Multi-body";
+
     public static BodyResolution? Resolve(
         BodyCandidates? candidates, BodyPriority priority, bool nameFirst = false)
     {
@@ -30,6 +33,15 @@ public static class BodyPriorityResolver
             return Pick(candidates.Name, BodyEvidenceTier.Name, priority)
                 ?? Pick(candidates.Content, BodyEvidenceTier.Content, priority)
                 ?? Pick(candidates.LibraryPath, BodyEvidenceTier.LibraryPath, priority);
+        }
+
+        // Gear whose CONTENT names two or more bodies is a multi-body mod. Name and library-path
+        // evidence never make one: a title that merely mentions a second body is too noisy.
+        if (priority.MultiBody != MultiBodyGear.Priority && candidates.Content.Count >= 2)
+        {
+            return priority.MultiBody == MultiBodyGear.Folder
+                ? new BodyResolution(MultiBodyLabel, BodyEvidenceTier.Content, candidates.Content[0].Source)
+                : null;
         }
 
         return Pick(candidates.Content, BodyEvidenceTier.Content, priority)

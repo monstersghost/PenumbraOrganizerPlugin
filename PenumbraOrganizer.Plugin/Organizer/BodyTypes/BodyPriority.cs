@@ -1,5 +1,18 @@
 namespace PenumbraOrganizer.Plugin.Organizer.BodyTypes;
 
+/// <summary>What happens to a gear mod whose CONTENT names two or more different bodies.</summary>
+public enum MultiBodyGear
+{
+    /// <summary>Today's behavior: the body priority picks one of them.</summary>
+    Priority = 0,
+
+    /// <summary>A shared "Multi-body" folder, beside the body folders.</summary>
+    Folder = 1,
+
+    /// <summary>No body folder at all: the plain slot folders (Top, Legs, Feet...).</summary>
+    Slot = 2,
+}
+
 /// <summary>
 /// The user's body ranking, first is highest. An immutable snapshot with CONTENT equality.
 /// </summary>
@@ -15,9 +28,10 @@ public sealed class BodyPriority : IEquatable<BodyPriority>
     private readonly System.Collections.ObjectModel.ReadOnlyCollection<string> _view;
     private readonly Dictionary<string, int> _rank;
 
-    private BodyPriority(string[] labels)
+    private BodyPriority(string[] labels, MultiBodyGear multiBody = MultiBodyGear.Priority)
     {
         _labels = labels;
+        MultiBody = multiBody;
         // A wrapper, never the array itself: handing out the array would let a caller cast back and
         // mutate it, changing equality and hashing while _rank stayed stale.
         _view = Array.AsReadOnly(labels);
@@ -27,6 +41,15 @@ public sealed class BodyPriority : IEquatable<BodyPriority>
     }
 
     public IReadOnlyList<string> Labels => _view;
+
+    /// <summary>
+    /// How a multi-body gear mod is filed. Part of the snapshot, so changing it makes the selection
+    /// differ and trips the stale-sort hint like a reorder does.
+    /// </summary>
+    public MultiBodyGear MultiBody { get; }
+
+    public BodyPriority WithMultiBody(MultiBodyGear mode) =>
+        mode == MultiBody ? this : new BodyPriority(_labels, mode);
 
     /// <summary>
     /// <see cref="Normalize"/>, and whether the repaired list must be written back. An empty saved
@@ -103,7 +126,7 @@ public sealed class BodyPriority : IEquatable<BodyPriority>
         copy[0] = _labels[index];
         Array.Copy(_labels, 0, copy, 1, index);
         Array.Copy(_labels, index + 1, copy, index + 1, _labels.Length - index - 1);
-        return new BodyPriority(copy);
+        return new BodyPriority(copy, MultiBody);
     }
 
     private BodyPriority Swap(int from, int to)
@@ -113,17 +136,18 @@ public sealed class BodyPriority : IEquatable<BodyPriority>
 
         var copy = (string[])_labels.Clone(); // a private array, so the returned snapshot owns it
         (copy[from], copy[to]) = (copy[to], copy[from]);
-        return new BodyPriority(copy);
+        return new BodyPriority(copy, MultiBody);
     }
 
     public bool Equals(BodyPriority? other) =>
-        other is not null && _labels.AsSpan().SequenceEqual(other._labels);
+        other is not null && MultiBody == other.MultiBody && _labels.AsSpan().SequenceEqual(other._labels);
 
     public override bool Equals(object? obj) => Equals(obj as BodyPriority);
 
     public override int GetHashCode()
     {
         var hash = new HashCode();
+        hash.Add(MultiBody);
         foreach (var label in _labels)
             hash.Add(label, StringComparer.Ordinal);
         return hash.ToHashCode();

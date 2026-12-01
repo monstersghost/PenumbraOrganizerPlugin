@@ -433,7 +433,7 @@ public sealed partial class SortPanel
         if (RefreshBodyPriority(bodyLabels, _bodyLabelsSeen, config.BodyPriority, out var needsSave) is { } repaired)
         {
             _bodyLabelsSeen = bodyLabels;
-            _bodyPriority = repaired;
+            _bodyPriority = repaired.WithMultiBody(_bodyPriority.MultiBody);
             if (needsSave)
             {
                 config.BodyPriority = [.. _bodyPriority.Labels];
@@ -686,6 +686,7 @@ public sealed partial class SortPanel
             return;
 
         ImGui.BeginDisabled(!states.FirstChoiceBody.Enabled);
+        DrawMultiBodyGear(config, saveConfig);
         ImGui.TextDisabled(anyBodySplit
             ? "Highest first. Used when a mod supports more than one body."
             : "Highest first. Used when a mod supports more than one body. It applies when a body split above is ticked.");
@@ -783,7 +784,7 @@ public sealed partial class SortPanel
             {
                 // An EMPTY saved list is what "default" means, so a reset keeps following the shipped
                 // order across releases instead of freezing today's order into the file.
-                _bodyPriority = BodyPriority.Default(bodyLabels);
+                _bodyPriority = BodyPriority.Default(bodyLabels).WithMultiBody(_bodyPriority.MultiBody);
                 config.BodyPriority = [];
                 saveConfig();
             }
@@ -800,5 +801,33 @@ public sealed partial class SortPanel
         _bodyPriority = next;
         config.BodyPriority = [.. next.Labels];
         saveConfig();
+    }
+
+    private static readonly (MultiBodyGear Mode, string Label)[] MultiBodyChoices =
+    [
+        (MultiBodyGear.Priority, "Pick one by priority"),
+        (MultiBodyGear.Folder, "Multi-body folder"),
+        (MultiBodyGear.Slot, "Plain slot folders"),
+    ];
+
+    private void DrawMultiBodyGear(Configuration config, Action saveConfig)
+    {
+        var current = _bodyPriority.MultiBody;
+        FieldLabel.Draw("Gear for several bodies");
+        ImGui.SetNextItemWidth(220);
+        if (ImGui.BeginCombo("##multi-body-gear", MultiBodyChoices.First(c => c.Mode == current).Label))
+        {
+            foreach (var (mode, label) in MultiBodyChoices)
+            {
+                if (ImGui.Selectable($"{label}##multi-{mode}", mode == current) && mode != current)
+                {
+                    _bodyPriority = _bodyPriority.WithMultiBody(mode);
+                    config.GearMultiBody = mode;
+                    saveConfig();
+                }
+            }
+            ImGui.EndCombo();
+        }
+        ImGui.TextDisabled("Only for gear whose own files name two or more bodies.");
     }
 }

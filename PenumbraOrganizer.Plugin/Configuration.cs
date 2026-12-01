@@ -84,6 +84,9 @@ public sealed class Configuration : IPluginConfiguration
     /// </summary>
     public List<string> BodyPriority { get; set; } = [];
 
+    /// <summary>How a gear mod whose content names several bodies is filed. 0 = by priority (today).</summary>
+    public PenumbraOrganizer.Plugin.Organizer.BodyTypes.MultiBodyGear GearMultiBody { get; set; }
+
     /// <summary>The hair priority race code ("1801"), or null for None. A set-once preference.</summary>
     public string? HairRaceCode { get; set; }
 

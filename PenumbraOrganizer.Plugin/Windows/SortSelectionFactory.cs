@@ -46,6 +46,7 @@ public static class SortSelectionFactory
         var priority = bodyLabels.Count == 0
             ? BodyPriority.Default([])
             : BodyPriority.Repair(config.BodyPriority, bodyLabels, out _);
+        priority = priority.WithMultiBody(config.GearMultiBody);
 
         // The splits come from the category layouts (the legacy fields are only their rollback mirror).
         var layout = LayoutProfileCache.For(config).ToLegacy();
