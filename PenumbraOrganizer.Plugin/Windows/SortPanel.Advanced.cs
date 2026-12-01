@@ -314,14 +314,22 @@ public sealed partial class SortPanel
             ImGui.EndCombo();
         }
         Help.Tooltip(HelpTopics.SortNpcNameMatch);
-        ImGui.TextDisabled(current switch
+        var (description, example) = current switch
         {
-            PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode.First =>
+            PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode.First => (
                 "A matching NPC title overrides what the mod's files say, and picks the NPCs/Enemies/Bosses folder.",
-            PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode.Off =>
+                "Example: a hair mod called \"Rose Garden\" goes to NPCs/Bosses, because the name matches."),
+            PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode.Off => (
                 "Titles are ignored: only the mod's files decide, and NPC mods get no NPCs/Enemies/Bosses folder.",
-            _ => "Files decide first. The title only classifies skin-only or unclear mods, and for mods that are already NPC by their files it picks the NPCs/Enemies/Bosses folder.",
-        });
+                "Example: a skin-only mod called \"Zenos Skin\" stays Skin."),
+            _ => (
+                "Files decide first. The title only classifies skin-only or unclear mods, and for mods that are already NPC by their files it picks the NPCs/Enemies/Bosses folder.",
+                "Example: a hair mod called \"Rose Garden\" stays Hair; a skin-only mod called \"Zenos Skin\" is filed as an NPC."),
+        };
+        ImGui.PushTextWrapPos();
+        ImGui.TextDisabled(description);
+        ImGui.TextDisabled(example);
+        ImGui.PopTextWrapPos();
 
         DrawNpcNameRescanHint(state, config);
     }

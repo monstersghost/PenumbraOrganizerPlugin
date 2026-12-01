@@ -429,10 +429,13 @@ over when you updated. The old checkbox names map to the category splits like th
 A mod is filed as an NPC when its files say so (NPC keys, child models), or when its title matches a known NPC, enemy or boss name. **NPC name match** (Advanced, NPC category) decides which wins:
 
 - **After the mod's files (recommended).** Face, Hair, Body, Gear and similar files decide first. The title only decides mods whose files show nothing or only skin textures, and it names the kind (NPCs, Enemies, Bosses) of mods that are already NPCs by their files.
+  *Example:* a hair mod called "Rose Garden" stays Hair, even though "Rose Garden" is a boss name. A skin-only mod called "Zenos Skin" is filed as an NPC, because skin textures alone say little and the name matches Zenos.
 - **Before the mod's files.** The title always wins (how earlier versions worked).
+  *Example:* the same "Rose Garden" hair mod goes to NPCs/Bosses, because the name matches.
 - **Never by name.** Titles are ignored, so NPC mods (found by their files) get no NPCs/Enemies/Bosses folder.
+  *Example:* "Zenos Skin" stays Skin, and a mod with NPC files goes to the NPCs root.
 
-The setting is used when you scan, so scan again after changing it. A gear mod with a title like a boss name, for example, is now filed as Gear instead of NPCs.
+The setting is used when you scan, so scan again after changing it. A hair, face, body or gear mod with a title like a boss name is now filed under its own type instead of NPCs.
 
 #### Group by
 
