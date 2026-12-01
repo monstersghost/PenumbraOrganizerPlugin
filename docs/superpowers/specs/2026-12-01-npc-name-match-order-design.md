@@ -20,8 +20,9 @@ Date: 2026-12-01. Status: awaiting review. Scope: the setting only; a reorderabl
 
 Run the structural classifier exactly as today, without the name rule first. Then:
 
-1. If the structural result is anything other than `Skin` or `ClassificationResult.Unknown`, return it unchanged. This covers placeholders, Gear, Mount, Minion, structural NPC, Child, Animation/VFX, Furniture, Sound, Face, Hair and Body, and all precedence among them stays as it is.
-2. If the result is `Skin` or `Unknown`, try the title once. On a hit return NPC with the matched sub-category (NPCs / Enemies / Bosses) and source `NameHeuristic`. On a miss return the original result (`Skin` stays `Skin`, `Unknown` stays `Unknown`).
+1. If the structural pass was won by a structural NPC rule (the NPC-suffix key or the `(Child)` key), try the title once and, on a hit, keep category NPC and source `Structural` but fill the sub-category (NPCs / Enemies / Bosses). On a miss the result stays `(NPC, null, Structural)`. Nothing else about it changes.
+2. If the structural result is anything else other than `Skin` or `ClassificationResult.Unknown`, return it unchanged. This covers placeholders, Gear, Mount, Minion, Animation/VFX, Furniture, Sound, Face, Hair and Body, and all precedence among them stays as it is. Gear plus an NPC-suffix key therefore returns Gear, because Gear already won the structural pass.
+3. If the result is `Skin` or `Unknown`, try the title once. On a hit return NPC with the matched sub-category (NPCs / Enemies / Bosses) and source `NameHeuristic`. On a miss return the original result (`Skin` stays `Skin`, `Unknown` stays `Unknown`).
 
 This defines the mixed cases without a new `ModCategory`: Skin + Icon, Icon-only, `Customization: Unknown`, keyless mods, and Skin + Face (Face wins, name not consulted).
 
@@ -52,10 +53,10 @@ A Gear key plus an NPC-suffix key stays Gear under `AfterContent` (Gear wins bef
 
 - Update the four name-first tests in `ModTypeClassifierTests` (`Classify_NameMatchOverridesCustomizationFace`, `...Gear`, `...SmallclothesPlaceholder`, `...StructuralNpcSuffix`) to pin `First`.
 - Classifier cases under `AfterContent` (matching title unless noted): Gear key files as Gear (Rose Garden); Face, Hair, Body keys beat the name; Smallclothes placeholder stays Body; Skin + Face files as Face; Skin-only hit files as NPC with `NameHeuristic`; Skin-only miss stays Skin (`Classify_CustomizationSkinOnly_IsSkin`); Icon-only hit files as NPC; `Customization: Unknown` hit files as NPC; keyless hit files as NPC; NPC-suffix and `(Child)` routes each refine the sub-category with source `Structural`; Gear + NPC-suffix stays Gear.
-- `Off`: names never classify in any of the above.
+- `Off`, with a known boss title: an NPC-suffix key and a `(Child)` key each give exactly `(NPC, null, Structural)` (a `"Bosses"` sub-category would be a bug); Skin-only gives exactly `(Skin, null, Structural)`; the keyless case gives `ClassificationResult.Unknown`. Assert all three fields each time.
 - Scan level (public `ScanProcessor`): a matching title with a Gear key gives NPC under `First` and Gear under `AfterContent`; a matching keyless title gives Unknown under `Off`. Keep `Classify_EmptyChangedItemsStillChecksName` and `ScanProcessorTests.NpcNameHeuristic_IsApplied`.
 - Config: fresh install and old-config load both give `AfterContent`; `First` and `Off` round-trip.
-- Hint: switching the mode shows it, switching back clears it, a cancelled scan keeps rows and mode together.
+- Hint: switching the mode shows it, switching back clears it, a cancelled scan keeps rows and mode together. A successful rescan clears it: start with rows scanned under `First`, select `AfterContent`, rescan a matching-title Gear mod, and assert together that the published row is Gear, the recorded scan mode is `AfterContent`, and the hint is gone.
 - Library search is unaffected: it uses `ClassifyKeyFacet` and its own `MatchedByNpcNameHeuristic` flag.
 
 ## Out of scope
