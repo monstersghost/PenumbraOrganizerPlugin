@@ -336,7 +336,7 @@ note saying whether Split by race is on. **Customise per category** opens Advanc
 
 #### Advanced
 
-![Advanced with Gear selected: the category list with Custom badges on Gear and Weapon, the Gear folder, Creator folder set to After type folders, the Body type and Equipment slot splits numbered 1 and 2, Hands and feet in one shared folder, the example path and the Body types card](images/sort-advanced-gear.png)
+![Advanced with Gear selected: the Gear folder, Creator folder set to After type folders, the Body type and Equipment slot splits numbered 1 and 2, Hands and feet in one shared folder, the example path, and the Body types card with the Gear for several bodies dropdown, First-choice body, Check my collection and the full priority order](images/sort-advanced-gear.png)
 
 *Advanced with Gear selected. The list on the left marks customised categories with a Custom badge.
 On the right: the folder, the creator folder, the splits with their depth numbers, the live example
@@ -435,6 +435,8 @@ A mod is filed as an NPC when its files say so (NPC keys, child models), or when
   *Example:* the same "Rose Garden" hair mod goes to NPCs/Bosses, because the name matches.
 - **Never by name.** Titles are ignored, so NPC mods (found by their files) get no NPCs/Enemies/Bosses folder.
   *Example:* "Zenos Skin" stays Skin, and a mod with NPC files goes to the NPCs root.
+
+![Advanced with NPC selected: the Kind split, the example path NPC / Bosses / Thor / Proto Carbuncle, and the NPC name match dropdown set to After the mod's files (recommended) with its description and two examples](images/sort-advanced-npc.png)
 
 The setting is used when you scan, so scan again after changing it. A hair, face, body or gear mod with a title like a boss name is now filed under its own type instead of NPCs.
 
@@ -1052,7 +1054,7 @@ bodies, for example one that ships both a Rue+ and a Bibo+ version:
 Only the files inside the mod count here. A title that merely mentions a second body never makes a mod
 multi-body.
 
-![Advanced with Body selected: the Part and body type, Tails, ears and horns by race and Racial scaling by race splits numbered 1 to 3, the example path, the Race panel, and the Body types card with First-choice body, Check my collection and the full priority order](images/sort-advanced-body.png)
+![Advanced with Body selected: the Part and body type, Tails, ears and horns by race and Racial scaling by race splits numbered 1 to 3, the example path, the Race panel, and the Body types card with Gear for several bodies, First-choice body, Check my collection and the full priority order](images/sort-advanced-body.png)
 
 *Advanced with Body selected: three splits with their depth numbers, the example path, the Race panel,
 and the Body types card with First-choice body, Check my collection and the full priority order

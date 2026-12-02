@@ -299,7 +299,10 @@ public sealed partial class SortPanel
     {
         ImGui.Spacing();
         FieldLabel.Draw("NPC name match");
-        ImGui.SetNextItemWidth(260);
+        // Sized to the longest label (plus padding and the arrow), so a larger font or UI scale cannot clip it.
+        var comboWidth = NpcNameChoices.Max(c => ImGui.CalcTextSize(c.Label).X)
+            + ImGui.GetStyle().FramePadding.X * 2f + ImGui.GetFrameHeight();
+        ImGui.SetNextItemWidth(comboWidth);
         var current = config.NpcNameMatchEffective;
         if (ImGui.BeginCombo("##npc-name-match", NpcNameChoices.First(c => c.Mode == current).Label))
         {
