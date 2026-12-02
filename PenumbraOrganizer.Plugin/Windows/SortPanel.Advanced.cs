@@ -115,8 +115,12 @@ public sealed partial class SortPanel
     private void DrawAdvancedHeaderButtons(CategoryLayoutEditor editor, bool gateOpen, string? gateReason)
     {
         ImGui.BeginDisabled(!gateOpen || editor.CustomCount == 0);
-        if (ImGui.Button("Reset all to Recommended##reset-all-layouts"))
-            editor.ResetAll();
+        // Coloured like the Sort button while there is something to reset, so the way back is easy to find.
+        using (PluginTheme.PrimaryButton())
+        {
+            if (ImGui.Button("Reset all to Recommended##reset-all-layouts"))
+                editor.ResetAll();
+        }
         ImGui.EndDisabled();
         Point(HighlightTarget.SortResetAll);
         Help.Tooltip(HelpTopics.SortResetLayout, gateReason);
@@ -152,8 +156,11 @@ public sealed partial class SortPanel
             Badge.Draw("Custom", BadgeKind.Warning);
             ImGui.SameLine();
             ImGui.BeginDisabled(!gateOpen);
-            if (ImGui.SmallButton("Reset to Recommended##reset-category"))
-                editor.Reset(category);
+            using (PluginTheme.PrimaryButton())
+            {
+                if (ImGui.SmallButton("Reset to Recommended##reset-category"))
+                    editor.Reset(category);
+            }
             ImGui.EndDisabled();
             Help.Tooltip(HelpTopics.SortResetLayout, gateReason);
         }

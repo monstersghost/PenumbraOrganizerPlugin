@@ -94,8 +94,11 @@ public sealed partial class SortPanel
                     // that exists only to customise.
                     ImGui.SameLine();
                     ImGui.BeginDisabled(!gates.CanStageProposals);
-                    if (ImGui.SmallButton("Reset all to Recommended##recommended-reset-all"))
-                        EditorFor(config, saveConfig).ResetAll();
+                    using (PluginTheme.PrimaryButton())
+                    {
+                        if (ImGui.SmallButton("Reset all to Recommended##recommended-reset-all"))
+                            EditorFor(config, saveConfig).ResetAll();
+                    }
                     ImGui.EndDisabled();
                     Help.Tooltip(HelpTopics.SortResetLayout, gates.CanStageProposals ? null : ActivityGateReason);
                 }
