@@ -54,7 +54,7 @@ Tick the mods you want to set aside (**Select all** and **Select none** help) an
 
 Protection stops the plugin proposing a move for a mod. A protected mod keeps its path through every Sort, and Apply skips it. Nothing on this tab moves anything.
 
-![The Protect tab: the Heliosphere and Proteus mode dropdowns, the folder tree with tri-state boxes, and the mod list below it](images/protect-tree.png)
+![The Protect tab: the Heliosphere and Proteus mode dropdowns, the folder tree with its three-state boxes and Unprotect N inside buttons, and the mod list below it](images/protect-tree.png)
 
 The search box at the top filters both lists by name, author, identifier or path.
 
