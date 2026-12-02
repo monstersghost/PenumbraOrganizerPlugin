@@ -1,3 +1,7 @@
+# 0.7.2.0 - gear for several bodies, NPC name match and a shorter guide
+
+Nothing moves until you press Sort, look at the plan on Review Changes and press Apply. Please read **Upgrade note** below before your first scan.
+
 ## New
 - **Gear for several bodies.** For gear whose own files name two or more bodies, you now choose what happens: file it under the highest body in your priority list (the default, as before), put it in a shared `Multi-body` folder, or skip the body folder and use plain slot folders. It is under Body priority on the Sort tab (Advanced, Gear or Body).
 - **NPC name match.** A new setting on Advanced, NPC, with a worked example for each option. After the mod's files (the default) lets a mod's files decide first. Before the mod's files keeps the old behavior. Never by name ignores titles. Changing it marks the NPC category Custom, and the Sort tab tells you to scan again.
