@@ -63,9 +63,17 @@ public sealed class CategoryLayoutEditor
     private readonly Action<LayoutProfile> _persist;
     private LayoutProfile _persisted;
 
-    public CategoryLayoutEditor(LayoutProfile saved, Action<LayoutProfile> persist)
+    // The NPC name match is a global setting, not part of a layout, but it is an NPC customisation to the user:
+    // it earns the Custom badge and the count, and the resets put it back. Null (tests) means "not tracked".
+    private readonly Func<PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode>? _npcMode;
+    private readonly Action<PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode>? _setNpcMode;
+
+    public CategoryLayoutEditor(LayoutProfile saved, Action<LayoutProfile> persist,
+        Func<PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode>? npcMode = null, Action<PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode>? setNpcMode = null)
     {
         _persist = persist;
+        _npcMode = npcMode;
+        _setNpcMode = setNpcMode;
         _persisted = saved;
         Profile = saved;
         Selected = LayoutCatalog.Categories.FirstOrDefault(saved.IsCustom, ModCategory.Gear);
@@ -85,13 +93,17 @@ public sealed class CategoryLayoutEditor
 
     public CategoryLayout Layout => Profile[Selected];
 
-    public bool IsCustom(ModCategory category) => Profile.IsCustom(category);
+    public bool IsCustom(ModCategory category) =>
+        Profile.IsCustom(category) || (category == ModCategory.NPC && NpcModeIsCustom);
 
-    public int CustomCount => LayoutCatalog.Categories.Count(Profile.IsCustom);
+    private bool NpcModeIsCustom => _npcMode?.Invoke() is { } mode && mode != PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode.AfterContent;
+
+    public int CustomCount => LayoutCatalog.Categories.Count(IsCustom);
 
     /// <summary>Recommended mode when nothing is customised, Advanced otherwise (spec 2, section 6).</summary>
-    public static SortTabMode InitialMode(LayoutProfile profile) =>
-        LayoutCatalog.Categories.Any(profile.IsCustom) ? SortTabMode.Advanced : SortTabMode.Recommended;
+    public static SortTabMode InitialMode(LayoutProfile profile, PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode npcMode = PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode.AfterContent) =>
+        LayoutCatalog.Categories.Any(profile.IsCustom) || npcMode != PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode.AfterContent
+            ? SortTabMode.Advanced : SortTabMode.Recommended;
 
     /// <summary>The Advanced header line, "3 of 16 categories customised".</summary>
     public string AdvancedSummary => $"{CustomCount} of {LayoutCatalog.Categories.Count} categories customised";
@@ -238,6 +250,8 @@ public sealed class CategoryLayoutEditor
     public void Reset(ModCategory category)
     {
         Profile = Profile.Reset(category);
+        if (category == ModCategory.NPC)
+            _setNpcMode?.Invoke(PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode.AfterContent);
         if (category == Selected)
             FolderText = Layout.Folder;
         Commit();
@@ -247,6 +261,7 @@ public sealed class CategoryLayoutEditor
     public void ResetAll()
     {
         Profile = LayoutCatalog.Categories.Aggregate(Profile, (profile, category) => profile.Reset(category));
+        _setNpcMode?.Invoke(PenumbraOrganizer.Plugin.Organizer.Classification.NpcNameMatchMode.AfterContent);
         FolderText = Layout.Folder;
         Commit();
     }

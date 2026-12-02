@@ -450,7 +450,7 @@ public sealed partial class SortPanel
         if (!_modeChosen)
         {
             _modeChosen = true;
-            _mode = CategoryLayoutEditor.InitialMode(LayoutProfileCache.For(config));
+            _mode = CategoryLayoutEditor.InitialMode(LayoutProfileCache.For(config), config.NpcNameMatchEffective);
         }
 
         if (_pendingMode is { } tutorialMode)

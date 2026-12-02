@@ -26,6 +26,12 @@ public sealed partial class SortPanel
         {
             config.SaveLayoutProfile(profile);
             saveConfig();
+        },
+        () => config.NpcNameMatchEffective,
+        mode =>
+        {
+            config.NpcNameMatch = mode;
+            saveConfig();
         });
 
     private void DrawAdvancedLayout(

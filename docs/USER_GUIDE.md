@@ -438,7 +438,7 @@ A mod is filed as an NPC when its files say so (NPC keys, child models), or when
 
 ![Advanced with NPC selected: the Kind split, the example path NPC / Bosses / Thor / Proto Carbuncle, and the NPC name match dropdown set to After the mod's files (recommended) with its description and two examples](images/sort-advanced-npc.png)
 
-The setting is used when you scan, so scan again after changing it. A hair, face, body or gear mod with a title like a boss name is now filed under its own type instead of NPCs.
+The setting is used when you scan, so scan again after changing it. Choosing anything but the recommended option marks the NPC category Custom and counts it in the customised total; Reset to Recommended (or Reset all) puts it back. A hair, face, body or gear mod with a title like a boss name is now filed under its own type instead of NPCs.
 
 #### Group by
 

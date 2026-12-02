@@ -81,7 +81,7 @@ public sealed partial class SortPanel
 
                 // Customised categories show in the examples above, so this screen never describes a layout it
                 // will not produce; the note says why they may differ from the list below.
-                var customised = LayoutCatalog.Categories.Count(profile.IsCustom);
+                var customised = EditorFor(config, saveConfig).CustomCount;
                 if (customised > 0)
                 {
                     ImGui.TextColored(PluginTheme.Warning,
