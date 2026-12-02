@@ -1,0 +1,9 @@
+Layouts sort every mod by type. Rules are for the exceptions.
+A rule is one line. A condition, an arrow, and a folder.
+The condition says which mods. Here, the name contains hrothgar, and the type is Body.
+The folder says where they go. The creator token fills in each mod's own creator. The mod's name is added at the end.
+Rules run from top to bottom, and the first match wins. Later rules are never checked for that mod.
+Change the order, and the same mod goes somewhere else. Use Up and Down to set the priority.
+Under each rule, the plugin tells you how many mods it wins, or exactly what is wrong.
+Editing a rule moves nothing. Press Sort, check Review Changes, then Apply.
+One line. One folder. Top to bottom.

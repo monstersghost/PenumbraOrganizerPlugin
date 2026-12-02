@@ -1,0 +1,12 @@
+This one mod is in the wrong place. So are two hundred and eighty six others.
+Start with Scan. Press Refresh mod list and the plugin reads every mod from Penumbra. It only reads. Nothing moves.
+Next, Protect. Tick any mod you want left alone, or a whole folder. Protected mods never move.
+Each folder box cycles through protected, excluded, and follow the parent. So you can protect a folder, except one subfolder.
+Heliosphere and Proteus mods get their own setting. Leave them alone, sort inside their folder, or treat them like any other mod.
+On the Sort tab, Recommended gives you a tidy layout. Gear, hair, bodies and N P Cs, each in its own folder. Press Sort.
+Want it your way? Advanced lets you customise every category. Here, gear is split by body type, then equipment slot.
+A changed category gets a Custom badge. Reset returns it to Recommended, whenever you like.
+Review Changes shows the current path beside the proposed path, for every single mod.
+Happy with it? Press Apply. The plugin renames each folder through Penumbra, one at a time.
+Every apply is saved in History. Pick a snapshot, press Restore, and your old layout comes back.
+Nothing moves until you Apply. Everything can be undone.

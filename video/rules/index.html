@@ -1,0 +1,111 @@
+<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=1920, height=1080"/>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script><style>
+:root{--ground:#14161d;--ink:#eceef6;--accent:#6c6cf5;--dim:#7d8296;--mono:"JetBrains Mono",monospace;--font:Inter,sans-serif}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1920px;height:1080px;overflow:hidden;background:var(--ground)}
+#root{position:relative;width:1920px;height:1080px;background:var(--ground);font-family:var(--font);color:var(--ink)}
+.scene{position:absolute;left:0;top:0;width:1920px;height:1080px;background:var(--ground)}
+.c{position:absolute;left:160px;right:160px;top:150px;height:700px}
+.big{font-size:92px;font-weight:700;letter-spacing:-.02em;line-height:1.25;margin-top:30px}
+.acc{color:var(--accent)}
+.rule{font-family:var(--mono);font-size:56px;line-height:1.7;margin-top:80px}
+.cond,.arrow,.folder{display:inline-block}
+.arrow{color:var(--accent);font-weight:700}
+.lbls{font-family:var(--mono);font-size:30px;color:var(--dim);margin-top:30px;display:flex;gap:90px}
+.mod,.mod2{font-size:40px;font-weight:700;margin-top:60px;display:inline-block;background:#1e2230;border:2px solid #2c3040;border-radius:10px;padding:14px 28px}
+.mod i,.mod2 i{font-style:normal;font-weight:400;color:var(--dim);font-size:30px;margin-left:16px}
+.res{font-family:var(--mono);font-size:56px;margin-top:40px}
+.res .dim{color:var(--dim)}.res b{color:var(--accent);font-weight:700}.res b.n{color:var(--ink)}
+.row{font-family:var(--mono);font-size:32px;line-height:1.4;position:absolute;left:0;width:1600px;padding:22px 24px;border:2px solid #2c3040;border-radius:10px;background:#1a1d27}
+.row.single{position:relative;margin-top:60px}
+.num{display:inline-block;width:46px;color:var(--dim)}
+#er1,#fr1{top:60px}#er2,#fr2{top:190px}
+.mod2{position:absolute;left:0;top:380px;margin-top:0}
+.res2{position:absolute;left:0;top:500px;font-family:var(--mono);font-size:54px;color:var(--accent);font-weight:700}
+.skip{position:absolute;left:70px;top:262px;font-family:var(--mono);font-size:30px;color:var(--dim)}
+.keys{position:absolute;left:70px;top:262px;font-family:var(--mono);font-size:30px;color:var(--accent)}
+.ok{font-family:var(--mono);font-size:36px;color:#5fd08a;margin-top:18px;padding-left:24px}
+.err{font-family:var(--mono);font-size:36px;color:#ef6b6b;margin-top:18px;padding-left:24px}
+.pipe{display:flex;align-items:center;gap:40px;margin-top:230px}
+.chip{font-size:64px;font-weight:700;background:#1e2230;border:2px solid #2c3040;border-radius:14px;padding:26px 50px}
+.chip.acc{background:var(--accent);border-color:var(--accent);color:#fff}
+.pa{font-family:var(--mono);font-size:64px;color:var(--accent);font-weight:700}
+.cap{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);white-space:nowrap;background:#14161df0;color:var(--ink);font-weight:700;font-size:40px;padding:16px 34px;border-radius:10px;border:2px solid #2c3040}
+</style></head><body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="55.84" data-width="1920" data-height="1080">
+<div id="s1" class="clip scene" data-start="0.0" data-duration="4.8" data-track-index="1"><div class="c"><div class="big" id="a1">Layouts sort by type.</div><div class="big acc" id="a2">Rules handle the exceptions.</div></div><div class="cap" id="cap1">Layouts sort by type. Rules handle the exceptions.</div></div>
+<audio id="s1-vo" src="assets/vo/s1.wav" data-start="0.25" data-duration="3.9" data-track-index="5" data-volume="1"></audio>
+<div id="s2" class="clip scene" data-start="4.8" data-duration="4.68" data-track-index="1"><div class="c"><div class="rule"><div class="cond" id="bc">name contains 'hrothgar' and type = 'Body'</div><div class="fl"><span class="arrow" id="ba">-&gt;</span> <span class="folder" id="bf">Body/Hrothgar/{creator}</span></div></div><div class="lbls"><span id="l1">condition</span><span id="l2">arrow</span><span id="l3">folder</span></div></div><div class="cap" id="cap2">A rule is one line.</div></div>
+<audio id="s2-vo" src="assets/vo/s2.wav" data-start="5.05" data-duration="3.78" data-track-index="5" data-volume="1"></audio>
+<div id="s3" class="clip scene" data-start="9.48" data-duration="6.19" data-track-index="1"><div class="c"><div class="rule"><div class="cond" id="cc">name contains 'hrothgar' and type = 'Body'</div><div class="fl"><span class="arrow" id="ca">-&gt;</span> <span class="folder" id="cf">Body/Hrothgar/{creator}</span></div></div></div><div class="cap" id="cap3">The condition: which mods.</div></div>
+<audio id="s3-vo" src="assets/vo/s3.wav" data-start="9.73" data-duration="5.29" data-track-index="5" data-volume="1"></audio>
+<div id="s4" class="clip scene" data-start="15.67" data-duration="8.92" data-track-index="1"><div class="c"><div class="rule"><div class="cond" id="dc">name contains 'hrothgar' and type = 'Body'</div><div class="fl"><span class="arrow" id="da">-&gt;</span> <span class="folder" id="df">Body/Hrothgar/{creator}</span></div></div><div class="mod" id="d_mod">Strong Build <i>Body &middot; by Ann</i></div><div class="res" id="d_res"><span class="dim">Body/Hrothgar/</span><b>Ann</b><span class="dim">/</span><b class="n">Strong Build</b></div></div><div class="cap" id="cap4">The folder: where they go.</div></div>
+<audio id="s4-vo" src="assets/vo/s4.wav" data-start="15.92" data-duration="7.32" data-track-index="5" data-volume="1"></audio>
+<div id="s5" class="clip scene" data-start="24.59" data-duration="7.47" data-track-index="1"><div class="c"><div class="row" id="er1"><span class="num">1</span><span class="cond">author = 'Ann'</span> <span class="arrow">-&gt;</span> <span class="folder">Ann's mods</span></div><div class="row" id="er2"><span class="num">2</span><span class="cond">type = 'Gear' and subtype in ('Top', 'Legs')</span> <span class="arrow">-&gt;</span> <span class="folder">Gear/Outfits/{creator}</span></div><div class="mod2" id="e_mod">Medieval Dress <i>Gear &middot; Top &middot; by Ann</i></div><div class="res2" id="e_res">Ann's mods/Medieval Dress</div><div class="skip" id="e_skip">not checked</div></div><div class="cap" id="cap5">Top to bottom. First match wins.</div></div>
+<audio id="s5-vo" src="assets/vo/s5.wav" data-start="24.84" data-duration="6.17" data-track-index="5" data-volume="1"></audio>
+<div id="s6" class="clip scene" data-start="32.06" data-duration="6.88" data-track-index="1"><div class="c"><div class="row" id="fr1"><span class="num">1</span><span class="cond">author = 'Ann'</span> <span class="arrow">-&gt;</span> <span class="folder">Ann's mods</span></div><div class="row" id="fr2"><span class="num">2</span><span class="cond">type = 'Gear' and subtype in ('Top', 'Legs')</span> <span class="arrow">-&gt;</span> <span class="folder">Gear/Outfits/{creator}</span></div><div class="mod2" id="f_mod">Medieval Dress <i>Gear &middot; Top &middot; by Ann</i></div><div class="res2" id="f_res0">Ann&#39;s mods/Medieval Dress</div><div class="res2" id="f_res">Gear/Outfits/Ann/Medieval Dress</div><div class="keys" id="f_keys">Up &nbsp; Dn</div></div><div class="cap" id="cap6">Change the order, change the result.</div></div>
+<audio id="s6-vo" src="assets/vo/s6.wav" data-start="32.31" data-duration="5.38" data-track-index="5" data-volume="1"></audio>
+<div id="s7" class="clip scene" data-start="38.94" data-duration="6.29" data-track-index="1"><div class="c"><div class="row single"><span class="num">1</span><span class="cond">name contains 'recolor'</span> <span class="arrow">-&gt;</span> <span class="folder">Recolors</span></div><div class="ok" id="g_ok">Wins for 3 mods</div><div class="row single" style="margin-top:70px"><span class="num">2</span><span class="cond">nmae contains 'recolor'</span> <span class="arrow">-&gt;</span> <span class="folder">Recolors</span></div><div class="err" id="g_err">Unknown field 'nmae'. Did you mean 'name'? (at 0)</div></div><div class="cap" id="cap7">Each rule shows what it wins.</div></div>
+<audio id="s7-vo" src="assets/vo/s7.wav" data-start="39.19" data-duration="5.29" data-track-index="5" data-volume="1"></audio>
+<div id="s8" class="clip scene" data-start="45.23" data-duration="5.74" data-track-index="1"><div class="c"><div class="pipe"><span class="chip" id="h1">Sort</span><span class="pa" id="ha1">-&gt;</span><span class="chip" id="h2">Review Changes</span><span class="pa" id="ha2">-&gt;</span><span class="chip acc" id="h3">Apply</span></div></div><div class="cap" id="cap8">Editing a rule moves nothing.</div></div>
+<audio id="s8-vo" src="assets/vo/s8.wav" data-start="45.48" data-duration="4.74" data-track-index="5" data-volume="1"></audio>
+<div id="s9" class="clip scene" data-start="50.97" data-duration="4.87" data-track-index="1"><div class="c"><div class="big" id="z1">One line.</div><div class="big" id="z2">One folder.</div><div class="big acc" id="z3">Top to bottom.</div></div></div>
+<audio id="s9-vo" src="assets/vo/s9.wav" data-start="51.22" data-duration="2.67" data-track-index="5" data-volume="1"></audio>
+<audio id="music" src="assets/music.wav" data-start="0" data-duration="55.84" data-track-index="6" data-volume="0.16"></audio>
+</div><script>
+window.__timelines=window.__timelines||{};
+const T=[0.0, 4.8, 9.48, 15.67, 24.59, 32.06, 38.94, 45.23, 50.97];
+const tl=gsap.timeline({paused:true});
+tl.fromTo("#cap1",{opacity:0,y:18},{opacity:1,y:0,duration:0.3,ease:"power3.out"},T[0]+0.15);
+tl.fromTo("#cap2",{opacity:0,y:18},{opacity:1,y:0,duration:0.3,ease:"power3.out"},T[1]+0.15);
+tl.fromTo("#cap3",{opacity:0,y:18},{opacity:1,y:0,duration:0.3,ease:"power3.out"},T[2]+0.15);
+tl.fromTo("#cap4",{opacity:0,y:18},{opacity:1,y:0,duration:0.3,ease:"power3.out"},T[3]+0.15);
+tl.fromTo("#cap5",{opacity:0,y:18},{opacity:1,y:0,duration:0.3,ease:"power3.out"},T[4]+0.15);
+tl.fromTo("#cap6",{opacity:0,y:18},{opacity:1,y:0,duration:0.3,ease:"power3.out"},T[5]+0.15);
+tl.fromTo("#cap7",{opacity:0,y:18},{opacity:1,y:0,duration:0.3,ease:"power3.out"},T[6]+0.15);
+tl.fromTo("#cap8",{opacity:0,y:18},{opacity:1,y:0,duration:0.3,ease:"power3.out"},T[7]+0.15);
+tl.set("#a1",{opacity:1},0);
+tl.fromTo("#a2",{opacity:0,y:18},{opacity:1,y:0,duration:0.4,ease:"power3.out"},T[0]+1.6);
+tl.fromTo("#bc",{opacity:0,y:18},{opacity:1,y:0,duration:0.4,ease:"power3.out"},T[1]+0.3);
+tl.fromTo("#ba",{opacity:0,y:18},{opacity:1,y:0,duration:0.4,ease:"power3.out"},T[1]+1.0);
+tl.fromTo("#bf",{opacity:0,y:18},{opacity:1,y:0,duration:0.4,ease:"power3.out"},T[1]+1.7);
+tl.fromTo("#l1",{opacity:0,y:18},{opacity:1,y:0,duration:0.3,ease:"power3.out"},T[1]+0.8);
+tl.fromTo("#l2",{opacity:0,y:18},{opacity:1,y:0,duration:0.3,ease:"power3.out"},T[1]+1.3);
+tl.fromTo("#l3",{opacity:0,y:18},{opacity:1,y:0,duration:0.3,ease:"power3.out"},T[1]+2.0);
+tl.fromTo("#cc",{opacity:0,y:18},{opacity:1,y:0,duration:0.4,ease:"power3.out"},T[2]+0.1);
+tl.fromTo("#ca",{opacity:0,y:18},{opacity:1,y:0,duration:0.4,ease:"power3.out"},T[2]+0.1);
+tl.fromTo("#cf",{opacity:0,y:18},{opacity:1,y:0,duration:0.4,ease:"power3.out"},T[2]+0.1);
+tl.to("#ca,#cf",{opacity:0.3,duration:0.3,ease:"power2.inOut"},T[2]+1.6);
+tl.fromTo("#dc",{opacity:0,y:18},{opacity:1,y:0,duration:0.4,ease:"power3.out"},T[3]+0.1);
+tl.fromTo("#da",{opacity:0,y:18},{opacity:1,y:0,duration:0.4,ease:"power3.out"},T[3]+0.1);
+tl.fromTo("#df",{opacity:0,y:18},{opacity:1,y:0,duration:0.4,ease:"power3.out"},T[3]+0.1);
+tl.to("#dc,#da",{opacity:0.3,duration:0.3,ease:"power2.inOut"},T[3]+0.5);
+tl.fromTo("#d_mod",{opacity:0,y:18},{opacity:1,y:0,duration:0.4,ease:"power3.out"},T[3]+3.2);
+tl.fromTo("#d_res",{opacity:0,y:18},{opacity:1,y:0,duration:0.4,ease:"power3.out"},T[3]+4.4);
+tl.fromTo("#er1",{opacity:0,y:18},{opacity:1,y:0,duration:0.4,ease:"power3.out"},T[4]+0.2);
+tl.fromTo("#er2",{opacity:0,y:18},{opacity:1,y:0,duration:0.4,ease:"power3.out"},T[4]+0.5);
+tl.fromTo("#e_mod",{opacity:0,y:18},{opacity:1,y:0,duration:0.4,ease:"power3.out"},T[4]+1.6);
+tl.fromTo("#e_res",{opacity:0,y:18},{opacity:1,y:0,duration:0.4,ease:"power3.out"},T[4]+3.0);
+tl.fromTo("#e_skip",{opacity:0,y:18},{opacity:1,y:0,duration:0.3,ease:"power3.out"},T[4]+3.6);
+tl.set("#f_res",{opacity:0},0);
+tl.fromTo("#fr1",{opacity:0},{opacity:1,duration:0.3},T[5]+0.1);
+tl.fromTo("#fr2",{opacity:0},{opacity:1,duration:0.3},T[5]+0.1);
+tl.fromTo("#f_mod",{opacity:0,y:18},{opacity:1,y:0,duration:0.4,ease:"power3.out"},T[5]+0.1);
+tl.fromTo("#f_res0",{opacity:0,y:18},{opacity:1,y:0,duration:0.4,ease:"power3.out"},T[5]+0.3);
+tl.to("#fr1",{y:130,duration:0.6,ease:"power2.inOut"},T[5]+1.6);
+tl.to("#fr2",{y:-130,duration:0.6,ease:"power2.inOut"},T[5]+1.6);
+tl.fromTo("#f_keys",{opacity:0,y:18},{opacity:1,y:0,duration:0.3,ease:"power3.out"},T[5]+1.2);
+tl.to("#f_res0",{opacity:0,duration:0.3},T[5]+2.3);
+tl.fromTo("#f_res",{opacity:0,y:18},{opacity:1,y:0,duration:0.4,ease:"power3.out"},T[5]+2.5);
+tl.fromTo("#g_ok",{opacity:0,y:18},{opacity:1,y:0,duration:0.3,ease:"power3.out"},T[6]+0.8);
+tl.fromTo("#g_err",{opacity:0,y:18},{opacity:1,y:0,duration:0.3,ease:"power3.out"},T[6]+2.6);
+tl.fromTo("#h1",{opacity:0,y:18},{opacity:1,y:0,duration:0.4,ease:"power3.out"},T[7]+0.4);
+tl.fromTo("#ha1",{opacity:0,y:18},{opacity:1,y:0,duration:0.2,ease:"power3.out"},T[7]+0.8);
+tl.fromTo("#h2",{opacity:0,y:18},{opacity:1,y:0,duration:0.4,ease:"power3.out"},T[7]+1.2);
+tl.fromTo("#ha2",{opacity:0,y:18},{opacity:1,y:0,duration:0.2,ease:"power3.out"},T[7]+1.6);
+tl.fromTo("#h3",{opacity:0,y:18},{opacity:1,y:0,duration:0.4,ease:"power3.out"},T[7]+2.2);
+tl.fromTo("#z1",{opacity:0,y:18},{opacity:1,y:0,duration:0.4,ease:"power3.out"},T[8]+0.3);
+tl.fromTo("#z2",{opacity:0,y:18},{opacity:1,y:0,duration:0.4,ease:"power3.out"},T[8]+1.0);
+tl.fromTo("#z3",{opacity:0,y:18},{opacity:1,y:0,duration:0.4,ease:"power3.out"},T[8]+1.7);
+window.__timelines["main"]=tl;
+</script></body></html>
